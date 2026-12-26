@@ -1,4 +1,4 @@
-import { useState, useEffect, type CSSProperties } from "react";
+import { useState, useEffect, useRef, useCallback, type CSSProperties } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Video,
@@ -62,6 +62,9 @@ function App() {
   const [nameDraft, setNameDraft] = useState(
     sessionStorage.displayName || "Guest",
   );
+  const [dockShown, setDockShown] = useState(true);
+  const [dockHovered, setDockHovered] = useState(false);
+  const hideTimer = useRef<number | undefined>(undefined);
   const audio = !!c.local.getAudioTracks().length,
     video = !!c.local.getVideoTracks().length;
 
@@ -69,6 +72,40 @@ function App() {
     r?.participants.find((p) => p.id === s.me)?.name ||
     sessionStorage.displayName ||
     "Guest";
+
+  const keepBar = dockHovered || !!modal || diag;
+
+  const scheduleHide = useCallback(() => {
+    clearTimeout(hideTimer.current);
+    hideTimer.current = window.setTimeout(() => {
+      setDockShown(false);
+    }, 3000);
+  }, []);
+
+  const revealDock = useCallback(() => {
+    setDockShown(true);
+    scheduleHide();
+  }, [scheduleHide]);
+
+  useEffect(() => {
+    if (!id) return;
+    if (keepBar) {
+      clearTimeout(hideTimer.current);
+      setDockShown(true);
+      return;
+    }
+    scheduleHide();
+    return () => clearTimeout(hideTimer.current);
+  }, [id, keepBar, scheduleHide]);
+
+  useEffect(() => {
+    if (!id) return;
+    const onMove = (e: PointerEvent) => {
+      if (e.clientY >= window.innerHeight - 108) revealDock();
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    return () => window.removeEventListener("pointermove", onMove);
+  }, [id, revealDock]);
 
   useEffect(() => {
     if (modal === "settings") setNameDraft(myName);
@@ -194,150 +231,173 @@ function App() {
       )}
 
       {id && (
-        <div className="roomBar">
-          <div className="roomBarLeft">
-            {m && (
-              <>
-                <Film className="mediaIcon" />
-                <strong
-                  title={
-                    (m.title || m.kind.toUpperCase() + " #" + m.id) +
-                    (m.kind === "tv" ? " · S" + m.season : "") +
-                    (["tv", "anime"].includes(m.kind) ? " E" + m.episode : "")
-                  }
-                >
-                  {(m.title || m.kind.toUpperCase() + " #" + m.id) +
-                    (m.kind === "tv" ? " · S" + m.season : "") +
-                    (["tv", "anime"].includes(m.kind) ? " E" + m.episode : "")}
-                </strong>
-                {allowed && (
-                  <button
-                    className="barBtn"
-                    onClick={() => open("Search")}
+        <>
+          <div
+            className="dockHotZone"
+            aria-hidden="true"
+            onPointerEnter={revealDock}
+            onPointerMove={revealDock}
+          />
+          <button
+            type="button"
+            className={"dockHandle " + (dockShown || keepBar ? "isHidden" : "")}
+            aria-label="Show controls"
+            onPointerEnter={revealDock}
+            onClick={revealDock}
+          />
+          <div
+            className={"roomBar " + (dockShown || keepBar ? "isVisible" : "isHidden")}
+            onPointerEnter={() => setDockHovered(true)}
+            onPointerLeave={() => {
+              setDockHovered(false);
+              scheduleHide();
+            }}
+            onFocus={() => setDockShown(true)}
+          >
+            <div className="roomBarLeft">
+              {m && (
+                <>
+                  <Film className="mediaIcon" />
+                  <strong
+                    title={
+                      (m.title || m.kind.toUpperCase() + " #" + m.id) +
+                      (m.kind === "tv" ? " · S" + m.season : "") +
+                      (["tv", "anime"].includes(m.kind) ? " E" + m.episode : "")
+                    }
                   >
-                    <Plus />
-                    Change
-                  </button>
-                )}
-                {playerStatus && p && (
-                  <>
-                    <small className="syncBadge" role="status">
-                      <i className={ledClass} />
-                      {playerStatus}
-                    </small>
-                    {allowed && (
-                      <button
-                        className="barBtn"
-                        aria-label={p.playing ? "Pause" : "Play"}
-                        onClick={() =>
-                          s.send({
-                            type: p.playing ? "PLAYBACK_PAUSE" : "PLAYBACK_PLAY",
-                            position: s.clock.expected(p),
-                            revision: p.revision,
-                          })
-                        }
-                      >
-                        {p.playing ? <Pause /> : <Play />}
-                      </button>
-                    )}
+                    {(m.title || m.kind.toUpperCase() + " #" + m.id) +
+                      (m.kind === "tv" ? " · S" + m.season : "") +
+                      (["tv", "anime"].includes(m.kind) ? " E" + m.episode : "")}
+                  </strong>
+                  {allowed && (
                     <button
                       className="barBtn"
-                      title="Align with room"
-                      onClick={() => s.send({ type: "PLAYBACK_SYNC" })}
+                      onClick={() => open("Search")}
                     >
-                      <RefreshCw />
-                      Resync
+                      <Plus />
+                      Change
                     </button>
-                    {cine(m) && (
+                  )}
+                  {playerStatus && p && (
+                    <>
+                      <small className="syncBadge" role="status">
+                        <i className={ledClass} />
+                        {playerStatus}
+                      </small>
+                      {allowed && (
+                        <button
+                          className="barBtn"
+                          aria-label={p.playing ? "Pause" : "Play"}
+                          onClick={() =>
+                            s.send({
+                              type: p.playing ? "PLAYBACK_PAUSE" : "PLAYBACK_PLAY",
+                              position: s.clock.expected(p),
+                              revision: p.revision,
+                            })
+                          }
+                        >
+                          {p.playing ? <Pause /> : <Play />}
+                        </button>
+                      )}
                       <button
                         className="barBtn"
-                        title="Reload CineLite at the room time"
-                        onClick={() => s.sync.current?.jump()}
+                        title="Align with room"
+                        onClick={() => s.send({ type: "PLAYBACK_SYNC" })}
                       >
-                        Jump ↗
+                        <RefreshCw />
+                        Resync
                       </button>
-                    )}
-                  </>
-                )}
-              </>
-            )}
-          </div>
+                      {cine(m) && (
+                        <button
+                          className="barBtn"
+                          title="Reload CineLite at the room time"
+                          onClick={() => s.sync.current?.jump()}
+                        >
+                          Jump ↗
+                        </button>
+                      )}
+                    </>
+                  )}
+                </>
+              )}
+            </div>
 
-          <nav
-            className="dock"
-            aria-label="Room controls"
-            style={{ fontSize: scale / 100 + "rem" }}
-          >
-            <span
-              className={
-                "dockStatusDot " + (s.status === "Connected" ? "online" : "")
-              }
-              title={s.status}
-            />
-            <button
-              title={audio ? "Mute" : "Enable microphone"}
-              aria-pressed={audio}
-              onClick={() => device("audio", !audio)}
+            <nav
+              className="dock"
+              aria-label="Room controls"
+              style={{ fontSize: scale / 100 + "rem" }}
             >
-              {audio ? <Mic /> : <MicOff />}
-            </button>
-            <button
-              title={video ? "Camera off" : "Camera on"}
-              aria-pressed={video}
-              onClick={() => device("video", !video)}
-            >
-              {video ? <Video /> : <VideoOff />}
-            </button>
-            <span className="separator" />
-            <button
-              title="Move cameras"
-              onClick={() => move(layout === 1 ? 0 : 1)}
-            >
-              <Columns2 />
-            </button>
-            <button
-              title="Collapse or expand cameras"
-              onClick={() => move(layout === 2 ? 0 : 2)}
-            >
-              <PanelRightClose />
-            </button>
-            <button
-              title="Theatre mode"
-              aria-pressed={wide}
-              onClick={() => {
-                theatre(!wide);
-                move(0);
-              }}
-            >
-              <Maximize />
-            </button>
-            <button title="Settings" onClick={() => open("settings")}>
-              <Settings />
-            </button>
-            <span className="separator" />
-            <button className="dockInvite" onClick={copyInvite} title="Invite">
-              <Link2 />
-              <span className="btnText">Invite</span>
-            </button>
-            <button className="dockLeave" onClick={s.leave} title="Leave">
-              <PhoneOff />
-              <span className="btnText">Leave</span>
-            </button>
-          </nav>
+              <span
+                className={
+                  "dockStatusDot " + (s.status === "Connected" ? "online" : "")
+                }
+                title={s.status}
+              />
+              <button
+                title={audio ? "Mute" : "Enable microphone"}
+                aria-pressed={audio}
+                onClick={() => device("audio", !audio)}
+              >
+                {audio ? <Mic /> : <MicOff />}
+              </button>
+              <button
+                title={video ? "Camera off" : "Camera on"}
+                aria-pressed={video}
+                onClick={() => device("video", !video)}
+              >
+                {video ? <Video /> : <VideoOff />}
+              </button>
+              <span className="separator" />
+              <button
+                title="Move cameras"
+                onClick={() => move(layout === 1 ? 0 : 1)}
+              >
+                <Columns2 />
+              </button>
+              <button
+                title="Collapse or expand cameras"
+                onClick={() => move(layout === 2 ? 0 : 2)}
+              >
+                <PanelRightClose />
+              </button>
+              <button
+                title="Theatre mode"
+                aria-pressed={wide}
+                onClick={() => {
+                  theatre(!wide);
+                  move(0);
+                }}
+              >
+                <Maximize />
+              </button>
+              <button title="Settings" onClick={() => open("settings")}>
+                <Settings />
+              </button>
+              <span className="separator" />
+              <button className="dockInvite" onClick={copyInvite} title="Invite">
+                <Link2 />
+                <span className="btnText">Invite</span>
+              </button>
+              <button className="dockLeave" onClick={s.leave} title="Leave">
+                <PhoneOff />
+                <span className="btnText">Leave</span>
+              </button>
+            </nav>
 
-          <div className="roomBarRight">
-            <a
-              className="repoLink"
-              href={GITHUB_REPO}
-              target="_blank"
-              rel="noreferrer"
-              title="SanjaiPG/us on GitHub"
-              aria-label="GitHub repository"
-            >
-              <GitHubIcon size={16} />
-            </a>
+            <div className="roomBarRight">
+              <a
+                className="repoPill"
+                href={GITHUB_REPO}
+                target="_blank"
+                rel="noreferrer"
+                title="24fps source on GitHub"
+              >
+                <GitHubIcon size={15} />
+                <span>24fps</span>
+              </a>
+            </div>
           </div>
-        </div>
+        </>
       )}
 
       {(modal || diag) && (
@@ -507,7 +567,7 @@ function App() {
                   </a>
                   <a href={GITHUB_REPO} target="_blank" rel="noreferrer">
                     <GitHubIcon size={13} />
-                    SanjaiPG/us
+                    Source on GitHub
                   </a>
                 </div>
               </>

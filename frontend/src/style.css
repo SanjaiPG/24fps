@@ -266,20 +266,30 @@ svg.lucide {
   background: var(--amber);
 }
 
-/* Unified Brand Mark — matches favicon 1:1 */
+/* Unified 24fps Brand Lockup — icon badge matches browser favicon 1:1 */
 .brand {
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   flex: none;
+  line-height: 1;
 }
 
 .brandMark {
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   display: block;
-  border-radius: 9px;
+  border-radius: 7px;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
   transition: transform 0.16s ease;
+}
+
+.brandWord {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
 }
 
 .brand:hover .brandMark {
@@ -553,7 +563,7 @@ svg.lucide {
   pointer-events: none;
 }
 
-/* Subtle GitHub credits tucked above the marquee */
+/* Prominent GitHub profile & repo pills above the marquee */
 .homeCredits {
   position: fixed;
   right: 26px;
@@ -561,20 +571,54 @@ svg.lucide {
   z-index: 10;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  color: rgba(245, 243, 239, 0.5);
+  gap: 10px;
 }
 
-.homeCredits a {
+.creditPill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  transition: color 0.15s ease;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: rgba(18, 18, 22, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(14px);
+  color: var(--ink);
+  font-size: 13px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
 }
 
-.homeCredits a:hover {
-  color: var(--ink);
+.creditPill .creditLabel {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.creditPill strong {
+  font-weight: 600;
+  color: #fff;
+}
+
+.creditPill:hover {
+  transform: translateY(-2px);
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.34);
+}
+
+.creditPrimary {
+  background: var(--paper);
+  color: #141416;
+  border-color: transparent;
+}
+
+.creditPrimary strong {
+  color: #141416;
+}
+
+.creditPrimary:hover {
+  background: #fff;
+  color: #000;
 }
 
 /* Clean full-width bottom film strip */
@@ -640,15 +684,13 @@ svg.lucide {
   width: 100%;
   overflow: hidden;
   background: var(--bg);
-  padding: 10px 10px 10px;
+  padding: 8px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
 }
 
 .watch.wide {
-  padding: 6px 6px 8px;
-  gap: 6px;
+  padding: 6px;
 }
 
 .stage {
@@ -1073,25 +1115,98 @@ aside.balcony {
   display: none;
 }
 
-/* ===================================================
-   UNIFIED SINGLE BOTTOM BAR — Google Meet Layout (No Wasted Gap)
-   =================================================== */
+/* Auto-hiding overlay bottom bar (movie spans 100% height behind it) */
+.dockHotZone {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 16px;
+  z-index: 24;
+  background: transparent;
+}
+
+.dockHandle {
+  position: fixed;
+  left: 50%;
+  bottom: 7px;
+  transform: translateX(-50%);
+  width: 54px;
+  height: 5px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.34);
+  z-index: 26;
+  cursor: pointer;
+  transition: opacity 0.2s ease, background 0.16s ease, width 0.16s ease;
+}
+
+.dockHandle:hover {
+  background: rgba(255, 255, 255, 0.7);
+  width: 72px;
+}
+
+.dockHandle.isHidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .roomBar {
-  flex: none;
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: 14px;
+  z-index: 25;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 12px;
   min-height: 48px;
-  padding: 0 2px;
+  pointer-events: none;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+}
+
+.roomBar.isVisible {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+.roomBar.isHidden {
+  transform: translateY(calc(100% + 26px));
+  opacity: 0;
+}
+
+.roomBarLeft,
+.dock,
+.roomBarRight {
+  pointer-events: auto;
+}
+
+.roomBar.isHidden .roomBarLeft,
+.roomBar.isHidden .dock,
+.roomBar.isHidden .roomBarRight {
+  pointer-events: none;
 }
 
 .roomBarLeft {
+  justify-self: start;
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   min-width: 0;
-  overflow: hidden;
+  max-width: 100%;
+  padding: 5px 7px;
+  border-radius: 999px;
+  background: rgba(18, 18, 22, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+
+.roomBarLeft:empty {
+  display: none;
 }
 
 .mediaIcon {
@@ -1146,6 +1261,7 @@ aside.balcony {
 
 /* Floating macOS / Google Meet Pill Dock */
 .dock {
+  grid-column: 2;
   justify-self: center;
   display: flex;
   align-items: center;
@@ -1242,28 +1358,34 @@ aside.balcony {
 }
 
 .roomBarRight {
+  grid-column: 3;
   justify-self: end;
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.repoLink {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  color: var(--muted);
-  border: 1px solid var(--line-soft);
-  background: rgba(255, 255, 255, 0.04);
+.repoPill {
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(18, 18, 22, 0.82);
+  backdrop-filter: blur(22px) saturate(160%);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
   transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
 }
 
-.repoLink:hover {
-  color: var(--ink);
-  background: rgba(255, 255, 255, 0.1);
-  border-color: var(--line);
+.repoPill:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.3);
 }
 
 /* ===================================================
@@ -1580,8 +1702,13 @@ dd.bad { color: #f87171; }
     gap: 8px;
   }
 
+  .roomBarLeft,
+  .dock {
+    grid-column: auto;
+    justify-self: center;
+  }
+
   .roomBarLeft {
-    justify-content: center;
     flex-wrap: wrap;
     max-width: 100%;
   }
@@ -1630,7 +1757,11 @@ dd.bad { color: #f87171; }
   }
 
   .roomBar {
-    margin-top: auto;
+    position: fixed;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    margin-top: 0;
   }
 }
 

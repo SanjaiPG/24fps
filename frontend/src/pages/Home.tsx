@@ -37,8 +37,9 @@ const REEL_TITLES: [string, string][] = [
 
 export function Brand({ className = "" }: { className?: string }) {
   return (
-    <a href="/" className={"brand " + className} aria-label="us">
-      <img src="/us.svg" alt="us" className="brandMark" />
+    <a href="/" className={"brand " + className} aria-label="24fps">
+      <img src="/24fps.svg" alt="" className="brandMark" />
+      <span className="brandWord">fps</span>
     </a>
   );
 }
@@ -214,13 +215,23 @@ export function Home({
       </div>
 
       <div className="homeCredits">
-        <a href={GITHUB_PROFILE} target="_blank" rel="noreferrer">
-          SanjaiPG
+        <a
+          className="creditPill"
+          href={GITHUB_PROFILE}
+          target="_blank"
+          rel="noreferrer"
+        >
+          <span className="creditLabel">Made by</span>
+          <strong>SanjaiPG</strong>
         </a>
-        <span aria-hidden="true">·</span>
-        <a href={GITHUB_REPO} target="_blank" rel="noreferrer">
-          <GitHubIcon size={13} />
-          Source
+        <a
+          className="creditPill creditPrimary"
+          href={GITHUB_REPO}
+          target="_blank"
+          rel="noreferrer"
+        >
+          <GitHubIcon size={16} />
+          <strong>24fps · GitHub</strong>
         </a>
       </div>
 

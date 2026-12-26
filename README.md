@@ -1,4 +1,4 @@
-# us
+# 24fps
 
 Private, six-seat watch rooms with synchronized movie, YouTube, Vimeo and file playback and browser-to-browser camera and microphone calls. The Vite client runs React and TypeScript. The Rust server runs Axum and Tokio with an in-memory room map. No database, paid API or extension required.
 

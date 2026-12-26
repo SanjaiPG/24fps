@@ -68,8 +68,15 @@ try {
   await third.getByText("Join Room").click();
   await expect(third.getByText("Interstellar")).toBeVisible();
   await expect.poll(() => loads).toBe(3);
+  const showDock = async (p) => {
+    const v = p.viewportSize() || { width: 1280, height: 720 };
+    await p.mouse.move(v.width / 2, v.height - 8);
+    await expect(p.locator(".roomBar.isVisible")).toHaveCount(1);
+  };
+  await showDock(guest);
   await guest.getByText("Resync").click();
   await expect(guest.getByText("Paused", { exact: true })).toBeVisible();
+  await showDock(host);
   await host.getByRole("button", { name: "Play", exact: true }).click();
   await expect(guest.getByText("In sync")).toBeVisible();
   for (const p of [host, guest, third])
@@ -78,6 +85,7 @@ try {
     ).toHaveCount(2, { timeout: 25000 });
   expect(loads).toBe(3);
   await host.bringToFront();
+  await showDock(host);
   await host.getByTitle("Camera on").click();
   await expect(host.getByTitle("Camera off")).toBeVisible({ timeout: 12000 });
   await expect
@@ -90,6 +98,7 @@ try {
       { timeout: 10000 },
     )
     .toBeGreaterThan(0);
+  await showDock(host);
   await host.getByTitle("Enable microphone").click();
   await expect
     .poll(
@@ -117,6 +126,7 @@ try {
       { timeout: 10000 },
     )
     .toBeGreaterThan(0);
+  await showDock(host);
   await host.getByRole("button", { name: "Pause", exact: true }).click();
   await expect(guest.getByText("Paused", { exact: true })).toBeVisible();
   await expect
@@ -129,9 +139,11 @@ try {
       { timeout: 15000 },
     )
     .toBeGreaterThan(0);
+  await showDock(guest);
   await guest.getByTitle("Settings").click();
   await guest.getByText("Connection diagnostics").click();
   await expect(guest.getByText("Direct", { exact: true })).toBeVisible();
+  await showDock(host);
   await host.getByTitle("Mute", { exact: true }).click();
   await host.getByTitle("Camera off").click();
   await expect
@@ -142,6 +154,7 @@ try {
         .evaluate((v) => v.srcObject.getTracks().length),
     )
     .toBe(0);
+  await showDock(host);
   await host.getByText("Change", { exact: true }).click();
   await host.getByRole("button", { name: "Link", exact: true }).click();
   await host.getByLabel("Video link").fill("https://youtu.be/abcdefghijk");
@@ -150,6 +163,7 @@ try {
     "data-video",
     "abcdefghijk",
   );
+  await showDock(host);
   await host.getByRole("button", { name: "Play", exact: true }).click();
   await expect(third.getByTestId("youtube")).toHaveText("YouTube playing");
   await host.getByTitle("Resize camera panel").press("ArrowLeft");
@@ -159,6 +173,7 @@ try {
     "style",
     /height:/,
   );
+  await showDock(host);
   await host.getByText("Leave", { exact: true }).click();
   console.log("Local three-context browser check passed");
 } finally {
