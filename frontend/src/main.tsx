@@ -120,6 +120,7 @@ function App() {
   }
 
   const sliderFill = ((scale - 75) / (145 - 75)) * 100 + "%";
+  const hasMedia = !!r?.playback.media;
 
   const toggle = (
     <label className="row">
@@ -133,99 +134,91 @@ function App() {
   );
 
   return (
-    <main className={"watch " + (wide ? "wide" : "")}>
-      <header className="watchHeader">
-        <Brand />
-        <span className="connection">
-          <i className={s.status === "Connected" ? "online" : ""} />
-          {id ? s.status : "Offline"}
-        </span>
-        {id && <span className="roomCode">RM · {id.slice(0, 8)}</span>}
-        <div className="grow" />
-        {id && (
-          <>
-            <button onClick={copyInvite}>
-              <Link2 />
-              Invite
-            </button>
-            <button className="leave" onClick={s.leave}>
-              <PhoneOff />
-              Leave
-            </button>
-          </>
-        )}
-      </header>
+    <main
+      className={
+        "watch " + (wide ? "wide " : "") + (hasMedia ? "hasMedia" : "")
+      }
+    >
+      <Brand className="roomBrand" />
 
       {r ? (
-        <div className="stageWrap">
-          <Stage
-            s={s}
-            layout={layout}
-            quality={quality}
-            choose={open}
-            invite={copyInvite}
-            file={file}
-            setFile={setFile}
-          />
-          <nav
-            className="deckBar row wrap"
-            style={{ fontSize: scale / 100 + "rem" }}
-          >
-            <button
-              title={audio ? "Mute" : "Enable microphone"}
-              aria-pressed={audio}
-              onClick={() => device("audio", !audio)}
-            >
-              {audio ? <Mic /> : <MicOff />}
-              <span className="deckCap">{audio ? "On" : "Mic"}</span>
-            </button>
-            <button
-              title={video ? "Camera off" : "Camera on"}
-              aria-pressed={video}
-              onClick={() => device("video", !video)}
-            >
-              {video ? <Video /> : <VideoOff />}
-              <span className="deckCap">{video ? "Live" : "Cam"}</span>
-            </button>
-            <span className="separator" />
-            <button
-              title="Move cameras"
-              onClick={() => move(layout === 1 ? 0 : 1)}
-            >
-              <Columns2 />
-              <span className="deckCap">Flip</span>
-            </button>
-            <button
-              title="Collapse or expand cameras"
-              onClick={() => move(layout === 2 ? 0 : 2)}
-            >
-              <PanelRightClose />
-              <span className="deckCap">Rail</span>
-            </button>
-            <button
-              title="Theatre mode"
-              aria-pressed={wide}
-              onClick={() => {
-                theatre(!wide);
-                move(0);
-              }}
-            >
-              <Maximize />
-              <span className="deckCap">Wide</span>
-            </button>
-            <span className="separator" />
-            <button title="Settings" onClick={() => open("settings")}>
-              <Settings />
-              <span className="deckCap">Gear</span>
-            </button>
-          </nav>
-        </div>
+        <Stage
+          s={s}
+          layout={layout}
+          quality={quality}
+          choose={open}
+          invite={copyInvite}
+          file={file}
+          setFile={setFile}
+        />
       ) : (
         id && (
-          <div style={{ padding: "48px 24px", fontFamily: "var(--font-mono)" }}>
-            {s.status}
-          </div>
+          <div style={{ margin: "auto", color: "var(--muted)" }}>{s.status}</div>
         )
+      )}
+
+      {id && (
+        <nav
+          className="dock"
+          aria-label="Room controls"
+          style={{ fontSize: scale / 100 + "rem" }}
+        >
+          <span
+            className={
+              "dockStatusDot " + (s.status === "Connected" ? "online" : "")
+            }
+            title={s.status}
+          />
+          <button
+            title={audio ? "Mute" : "Enable microphone"}
+            aria-pressed={audio}
+            onClick={() => device("audio", !audio)}
+          >
+            {audio ? <Mic /> : <MicOff />}
+          </button>
+          <button
+            title={video ? "Camera off" : "Camera on"}
+            aria-pressed={video}
+            onClick={() => device("video", !video)}
+          >
+            {video ? <Video /> : <VideoOff />}
+          </button>
+          <span className="separator" />
+          <button
+            title="Move cameras"
+            onClick={() => move(layout === 1 ? 0 : 1)}
+          >
+            <Columns2 />
+          </button>
+          <button
+            title="Collapse or expand cameras"
+            onClick={() => move(layout === 2 ? 0 : 2)}
+          >
+            <PanelRightClose />
+          </button>
+          <button
+            title="Theatre mode"
+            aria-pressed={wide}
+            onClick={() => {
+              theatre(!wide);
+              move(0);
+            }}
+          >
+            <Maximize />
+          </button>
+          <button title="Settings" onClick={() => open("settings")}>
+            <Settings />
+          </button>
+          <span className="separator" />
+          <button className="dockInvite" onClick={copyInvite} title="Invite">
+            <Link2 />
+            <span className="btnText">Invite</span>
+          </button>
+          <button className="dockLeave" onClick={s.leave} title="Leave">
+            <PhoneOff />
+            <span className="btnText">Leave</span>
+          </button>
+        </nav>
       )}
 
       {(modal || diag) && (
@@ -233,9 +226,9 @@ function App() {
           <motion.div
             role="dialog"
             aria-modal="true"
-            initial={{ opacity: 0, y: 14, scale: 0.985 }}
+            initial={{ opacity: 0, y: 12, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
             className="panel"
             onClick={(e) => e.stopPropagation()}
           >
@@ -259,15 +252,10 @@ function App() {
               />
             ) : (
               <>
-                <div className="panelHead">
-                  <h2>Settings</h2>
-                  <span className="panelTag">Console</span>
-                </div>
-
+                <h2>Settings</h2>
                 <div className="settingGroup">
-                  <span className="settingGroupTitle">Display & Toolbar</span>
                   <label>
-                    Toolbar size · {scale}%
+                    Dock size · {scale}%
                     <input
                       type="range"
                       min="75"
@@ -283,7 +271,6 @@ function App() {
                 </div>
 
                 <div className="settingGroup">
-                  <span className="settingGroupTitle">Media Inputs</span>
                   {(["video", "audio"] as const).map((k) => (
                     <label key={k}>
                       {k === "video" ? "Camera" : "Microphone"}
@@ -347,7 +334,6 @@ function App() {
                 </div>
 
                 <div className="settingGroup">
-                  <span className="settingGroupTitle">Room & Network</span>
                   <label className="row">
                     <input
                       type="checkbox"

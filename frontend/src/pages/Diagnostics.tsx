@@ -114,10 +114,7 @@ export function Diagnostics({ call, status }: { call: Call; status: string }) {
 
   return (
     <>
-      <div className="panelHead">
-        <h2>Connection diagnostics</h2>
-        <span className="panelTag">Telemetry</span>
-      </div>
+      <h2>Connection diagnostics</h2>
 
       <div className="diagHero">
         <div className="diagStat">
@@ -158,7 +155,7 @@ export function Diagnostics({ call, status }: { call: Call; status: string }) {
         ))}
       </dl>
 
-      <small>
+      <small style={{ color: "var(--muted)" }}>
         Join a room with a second device to measure the active path. STUN
         gathering alone does not confirm connectivity.
       </small>

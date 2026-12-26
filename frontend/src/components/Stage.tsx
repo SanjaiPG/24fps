@@ -37,7 +37,7 @@ export function Stage({
     onlineCount = r.participants.filter((p) => p.online).length;
 
   function resize(x: number) {
-    const n = Math.max(16, Math.min(56, Math.round(x)));
+    const n = Math.max(14, Math.min(50, Math.round(x)));
     size(n);
     localStorage.rail = String(n);
   }
@@ -52,8 +52,6 @@ export function Stage({
     "--rail": width + "%",
     ...(height ? { "--height": height + "px" } : {}),
   } as CSSProperties;
-
-  const openSeats = Math.max(0, 6 - r.participants.length);
 
   return (
     <div ref={stage} className={"stage layout" + layout} style={vars}>
@@ -120,14 +118,6 @@ export function Stage({
         <div className="row audience">
           <Users />
           People <small>{onlineCount} / 6</small>
-          <div className="seatPips" aria-hidden="true">
-            {[0, 1, 2, 3, 4, 5].map((i) => (
-              <span
-                key={i}
-                className={"seatPipDot" + (i < onlineCount ? " filled" : "")}
-              />
-            ))}
-          </div>
           <span className="grow" />
           <button
             title="Reset layout"
@@ -181,18 +171,6 @@ export function Stage({
               <UserPlus />
               Invite friends
             </button>
-          )}
-          {openSeats > 1 && (
-            <div className="ghostSeats" aria-hidden="true">
-              {Array.from({ length: Math.min(openSeats - 1, 4) }).map((_, i) => (
-                <div className="ghostSeatRow" key={i}>
-                  <span>
-                    Seat {String(r.participants.length + i + 2).padStart(2, "0")}
-                  </span>
-                  <span>Open</span>
-                </div>
-              ))}
-            </div>
           )}
         </div>
       </aside>

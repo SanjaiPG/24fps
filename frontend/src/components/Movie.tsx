@@ -9,7 +9,6 @@ import {
   FolderOpen,
   ArrowRight,
   Film,
-  Clapperboard,
   Upload,
 } from "lucide-react";
 import { motion } from "framer-motion";
@@ -97,48 +96,32 @@ export function Movie({
       <div className={"screen " + (!m ? "poster" : "")}>
         <div className="deck" ref={root} />
         {!m && (
-          <>
-            <div className="viewfinder" aria-hidden="true">
-              <span className="viewfinderTag">
-                <i className="led live" />
-                1.85:1 · 24FPS · Standby
-              </span>
-            </div>
-            <div className="empty">
-              <div className="eyebrow">
-                <Clapperboard /> Booth Ready
-              </div>
-              <h2>{allowed ? "What’s playing?" : "Waiting for the host"}</h2>
-              {allowed ? (
-                <>
-                  <p>Search the catalog, paste a link, or open a local file.</p>
-                  <div className="row wrap">
-                    <button
-                      className="primary"
-                      onClick={() => choose("Search")}
-                    >
-                      <Search />
-                      Find a movie
-                    </button>
-                    <button onClick={() => choose("Link")}>
-                      <Link2 />
-                      Paste a link
-                    </button>
-                    <button
-                      onClick={() => choose("File")}
-                      title="Open local file"
-                    >
-                      <FolderOpen />
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <p>
-                  The feature will appear here once your host queues a title.
-                </p>
-              )}
-            </div>
-          </>
+          <div className="empty">
+            <h2>{allowed ? "What’s playing?" : "Waiting for the host"}</h2>
+            {allowed ? (
+              <>
+                <p>Find a title, paste a link, or open your own file.</p>
+                <div className="row wrap">
+                  <button className="primary" onClick={() => choose("Search")}>
+                    <Search />
+                    Find a movie
+                  </button>
+                  <button onClick={() => choose("Link")}>
+                    <Link2 />
+                    Paste a link
+                  </button>
+                  <button
+                    onClick={() => choose("File")}
+                    title="Open local file"
+                  >
+                    <FolderOpen />
+                  </button>
+                </div>
+              </>
+            ) : (
+              <p>The video will appear here when your host selects it.</p>
+            )}
+          </div>
         )}
         {external && (
           <div className="consent">
@@ -171,61 +154,60 @@ export function Movie({
         )}
       </div>
 
-      <div className="row wrap details">
-        <Film />
-        <strong>
-          {m
-            ? (m.title || m.kind.toUpperCase() + " #" + m.id) +
+      {m && (
+        <div className="row wrap details">
+          <Film />
+          <strong>
+            {(m.title || m.kind.toUpperCase() + " #" + m.id) +
               (m.kind === "tv" ? " · S" + m.season : "") +
-              (["tv", "anime"].includes(m.kind) ? " E" + m.episode : "")
-            : "Ready for screening"}
-        </strong>
-        {m && <span className="detailsChip">{m.kind}</span>}
-        {m && allowed && (
-          <button onClick={() => choose("Search")}>
-            <Plus />
-            Change
-          </button>
-        )}
-        <span className="grow" />
-        {m && !external && !local && (
-          <>
-            <small className="syncBadge" role="status">
-              <i className={ledClass} />
-              {status}
-            </small>
-            {allowed && (
-              <button
-                aria-label={p.playing ? "Pause" : "Play"}
-                onClick={() =>
-                  s.send({
-                    type: p.playing ? "PLAYBACK_PAUSE" : "PLAYBACK_PLAY",
-                    position: s.clock.expected(p),
-                    revision: p.revision,
-                  })
-                }
-              >
-                {p.playing ? <Pause /> : <Play />}
-              </button>
-            )}
-            <button
-              title="Align with room"
-              onClick={() => s.send({ type: "PLAYBACK_SYNC" })}
-            >
-              <RefreshCw />
-              Resync
+              (["tv", "anime"].includes(m.kind) ? " E" + m.episode : "")}
+          </strong>
+          {allowed && (
+            <button onClick={() => choose("Search")}>
+              <Plus />
+              Change
             </button>
-            {cine(m) && (
+          )}
+          <span className="grow" />
+          {!external && !local && (
+            <>
+              <small className="syncBadge" role="status">
+                <i className={ledClass} />
+                {status}
+              </small>
+              {allowed && (
+                <button
+                  aria-label={p.playing ? "Pause" : "Play"}
+                  onClick={() =>
+                    s.send({
+                      type: p.playing ? "PLAYBACK_PAUSE" : "PLAYBACK_PLAY",
+                      position: s.clock.expected(p),
+                      revision: p.revision,
+                    })
+                  }
+                >
+                  {p.playing ? <Pause /> : <Play />}
+                </button>
+              )}
               <button
-                title="Reload CineLite at the room time"
-                onClick={() => s.sync.current?.jump()}
+                title="Align with room"
+                onClick={() => s.send({ type: "PLAYBACK_SYNC" })}
               >
-                Jump ↗
+                <RefreshCw />
+                Resync
               </button>
-            )}
-          </>
-        )}
-      </div>
+              {cine(m) && (
+                <button
+                  title="Reload CineLite at the room time"
+                  onClick={() => s.sync.current?.jump()}
+                >
+                  Jump ↗
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      )}
     </section>
   );
 }
@@ -294,10 +276,7 @@ export function Picker({
 
   return (
     <>
-      <div className="panelHead">
-        <h2>Queue Feature</h2>
-        <span className="panelTag">Cat · {matches.length} Titles</span>
-      </div>
+      <h2>Add to room</h2>
       <div className="tabs">
         {["Search", "Link", "File"].map((t, i) => (
           <button key={t} aria-pressed={mode === t} onClick={() => tab(t)}>
@@ -307,7 +286,7 @@ export function Picker({
               <motion.span
                 layoutId="pickerTabInk"
                 className="tabInk"
-                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
               />
             )}
           </button>
@@ -335,7 +314,7 @@ export function Picker({
             onChange={(e) => type(e.target.value)}
             maxLength={100}
           />
-          <small className="mono">
+          <small style={{ color: "var(--muted)" }}>
             {note ||
               (term
                 ? matches.length
@@ -344,7 +323,7 @@ export function Picker({
                 : "Quick picks")}
           </small>
           <div className="results">
-            {matches.map((item, idx) => (
+            {matches.map((item) => (
               <button
                 key={item.id}
                 aria-pressed={picked?.id === item.id}
@@ -353,9 +332,6 @@ export function Picker({
                   else pick(item);
                 }}
               >
-                <span className="resultIndex">
-                  {String(idx + 1).padStart(2, "0")}
-                </span>
                 <div>
                   {item.title}
                   {item.description && !/^\d{4}$/.test(item.description) && (
@@ -429,12 +405,12 @@ export function Picker({
               placeholder="https://youtu.be/…"
             />
           </label>
-          <small>
-            YouTube, Vimeo, MP4, WebM, HLS (.m3u8) or DASH (.mpd). Use a public
-            link without private tokens. Everyone in the room receives the link.
+          <small style={{ color: "var(--muted)" }}>
+            YouTube, Vimeo, MP4, WebM, HLS (.m3u8) or DASH (.mpd). Everyone in
+            the room receives the link.
           </small>
           {note && (
-            <small className="entryError" role="alert">
+            <small style={{ color: "#f87171" }} role="alert">
               {note}
             </small>
           )}
@@ -461,13 +437,15 @@ export function Picker({
               }
             }}
           />
-          <small style={{ textTransform: "none", fontFamily: "var(--font-sans)" }}>
+          <small style={{ color: "var(--muted)" }}>
             Everyone opens their own copy with the same filename. Only the name
             and timing are shared.
           </small>
         </label>
       )}
-      <small>Choose only videos authorized for shared viewing.</small>
+      <small style={{ color: "var(--muted)" }}>
+        Choose only videos authorized for shared viewing.
+      </small>
     </>
   );
 }
