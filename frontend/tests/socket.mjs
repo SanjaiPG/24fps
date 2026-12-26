@@ -45,6 +45,13 @@ try {
     other = await join(b),
     guest = await join({ id: a.id });
   const session = await guest.read("JOINED");
+  const hostSession = await host.read("JOINED");
+  const extras = [];
+  for (let i = 0; i < 4; i++) {
+    const x = await join({ id: a.id });
+    await x.read("JOINED");
+    extras.push(x);
+  }
   const third = await join({ id: a.id });
   assert.equal((await third.read("ERROR")).message, "Room full");
   const media = { kind: "movie", id: 42, episode: 1, season: 1 };
@@ -56,8 +63,14 @@ try {
   host.send({ type: "PLAYBACK_PLAY", revision: 1, position: 12 });
   assert.equal((await guest.read("PLAYBACK_SYNC")).playback.playing, true);
   const offer = { type: "WEBRTC_OFFER", sdp: "v=0\r\nm=audio 9 test" };
-  host.send(offer);
-  assert.deepEqual(await guest.read("WEBRTC_OFFER"), offer);
+  host.send({ ...offer, peer: session.id });
+  assert.deepEqual(await guest.read("WEBRTC_OFFER"), {
+    ...offer,
+    peer: hostSession.id,
+  });
+  assert(!extras.some((x) => x.inbox.some((m) => m.type === "WEBRTC_OFFER")));
+  host.send({ ...offer, peer: (await other.read("JOINED")).id });
+  assert.equal((await host.read("ERROR")).message, "Peer unavailable");
   guest.ws.send("{");
   assert.equal((await guest.read("ERROR")).message, "Invalid message");
   guest.ws.close();

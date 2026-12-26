@@ -1,5 +1,5 @@
 import type { Playback, Send, Media } from "../types";
-import type { Player } from "./player";
+import type { Player, EventData } from "./player";
 import type { Clock } from "../utils/clock";
 export class Sync {
   p?: Playback;
@@ -21,6 +21,50 @@ export class Sync {
   timer?: number;
   check?: number;
   correction?: number;
+  private resume?: number;
+  private lastReady = 0;
+  private loadSeconds = 1;
+  private cancelHold() {
+    clearTimeout(this.resume);
+    this.resume = undefined;
+  }
+  private align(manual: boolean) {
+    const p = this.p;
+    if (!p?.media) return;
+    const target = this.clock.expected(p),
+      delta = this.local() - target;
+    if (this.player.seek) {
+      if (Math.abs(delta) > 0.35) {
+        this.guard = Date.now() + 1000;
+        this.player.seek(target);
+        this.sample(target);
+      }
+    } else if (Math.abs(delta) > 0.9) {
+      if (p.playing && delta > 0 && delta < 30) {
+        this.cancelHold();
+        this.resume = window.setTimeout(() => {
+          this.resume = undefined;
+          this.command();
+        }, delta * 1000);
+        this.player.action("pause");
+        this.status("Waiting for room · " + Math.ceil(delta) + "s");
+        return;
+      }
+      if (manual) {
+        this.status("Offset " + Math.round(delta) + "s · use Jump to reload");
+        return;
+      }
+      this.correctDrift();
+      return;
+    }
+    if (this.running !== p.playing) this.command();
+    else this.status(p.playing ? "In sync" : "Paused");
+  }
+  jump() {
+    if (!this.p?.media) return;
+    const t = this.clock.expected(this.p);
+    this.load(this.p.media, t + (this.p.playing ? this.loadSeconds : 0));
+  }
   threshold = Math.max(1, Number(import.meta.env.VITE_DRIFT_SECONDS) || 6);
   cooldown =
     Math.max(5, Number(import.meta.env.VITE_RELOAD_SECONDS) || 30) * 1000;
@@ -43,15 +87,28 @@ export class Sync {
     this.sampled = Date.now();
   }
   destroy() {
+    this.cancelHold();
     clearTimeout(this.correction);
     this.correction = undefined;
     clearTimeout(this.timer);
     clearTimeout(this.check);
   }
   private correctDrift() {
+    if (this.player.seek) {
+      this.align(false);
+      return;
+    }
+    // An ahead CineLite client can wait without reloading or changing room state.
+    if (this.p?.playing && this.resume === undefined) {
+      const lead = this.local() - this.clock.expected(this.p);
+      if (lead > 0.9 && lead < 30) {
+        this.align(false);
+        return;
+      }
+    }
     if (this.correction !== undefined) return;
     if (this.attempts >= 2) {
-      this.status("Still out of sync · use Resync");
+      this.status("Still out of sync · use Jump");
       return;
     }
     const wait = this.cooldown - (Date.now() - this.lastLoad);
@@ -67,7 +124,7 @@ export class Sync {
     const expected = this.clock.expected(this.p);
     if (Math.abs(expected - this.local()) > this.threshold) {
       this.attempts++;
-      this.load(this.p.media, expected);
+      this.jump();
     }
   }
   load(m: Media, t: number) {
@@ -82,13 +139,23 @@ export class Sync {
     this.status("Loading at " + Math.floor(t) + "s");
   }
   ready() {
+    this.lastReady = Date.now();
+    this.loadSeconds = Math.min(
+      6,
+      Math.max(0.3, (this.lastReady - this.lastLoad) / 1000),
+    );
+    if (this.player.seek && this.p) {
+      const t = this.clock.expected(this.p);
+      this.player.seek(t);
+      this.sample(t);
+    }
     this.player.quality(this.quality);
     this.command();
   }
   command() {
     if (!this.p) return;
     const playing = this.p.playing;
-    this.guard = Date.now() + 1600;
+    this.guard = Date.now() + (this.player.seek ? 400 : 1600);
     this.awaitingState = true;
     this.player.action(playing ? "play" : "pause");
     this.status(playing ? "Starting…" : "Paused");
@@ -102,14 +169,23 @@ export class Sync {
     const before = this.p;
     this.p = p;
     if (!p.media) return;
+    if (manual || seek || !p.playing) this.cancelHold();
     const t = this.clock.expected(p);
-    if (
-      !before ||
-      JSON.stringify(before.media) !== JSON.stringify(p.media) ||
-      manual
-    ) {
+    if (!before || JSON.stringify(before.media) !== JSON.stringify(p.media)) {
       this.attempts = 0;
       this.load(p.media, t);
+      return;
+    }
+    if (manual) {
+      clearTimeout(this.correction);
+      this.correction = undefined;
+      this.strikes = 0;
+      this.align(true);
+      return;
+    }
+    if (this.resume !== undefined) return;
+    if (!self && seek && this.player.seek) {
+      this.align(false);
       return;
     }
     if (self && this.running === p.playing) {
@@ -123,7 +199,7 @@ export class Sync {
     ) {
       const attempts = this.attempts;
       this.correctDrift();
-      if (this.attempts !== attempts) return;
+      if (this.attempts !== attempts || this.resume !== undefined) return;
     }
     if (this.running !== p.playing) this.command();
   }
@@ -132,13 +208,27 @@ export class Sync {
     if (!p?.media) return;
     const data = this.player.receive(e, p.media);
     if (!data) return;
+    this.accept(data);
+  };
+  accept(data: EventData) {
+    const p = this.p;
+    if (!p?.media) return;
     const now = Date.now();
     if (data.type === "change") {
-      if (JSON.stringify(data.media) === JSON.stringify(p.media)) return;
+      if (
+        data.media.id === p.media.id &&
+        data.media.kind === p.media.kind &&
+        data.media.season === p.media.season &&
+        data.media.episode === p.media.episode
+      )
+        return;
       if (this.allowed)
         this.send({
           type: "MEDIA_CHANGED",
-          media: data.media,
+          media: {
+            ...data.media,
+            title: data.media.id === p.media.id ? p.media.title : undefined,
+          },
           revision: p.revision,
         });
       else if (now - this.lastLoad > this.cooldown)
@@ -146,7 +236,7 @@ export class Sync {
       return;
     }
     if (data.type === "exit") {
-      this.status("Player closed · Resync to reopen");
+      this.status("Player closed · Jump to reopen");
       if (this.allowed && p.playing)
         this.send({
           type: "PLAYBACK_PAUSE",
@@ -158,6 +248,7 @@ export class Sync {
     if (data.type === "state") {
       this.sample(this.local());
       this.running = data.playing;
+      if (this.resume !== undefined) return;
       clearTimeout(this.timer);
       if (this.running === p.playing) {
         this.awaitingState = false;
@@ -183,10 +274,14 @@ export class Sync {
     const t = data.value.currentTime,
       jump = Math.abs(this.local() - t);
     this.sample(t);
+    if (this.resume !== undefined) return;
     if (now < this.guard || this.running !== p.playing) return;
     const drift = Math.abs(this.clock.expected(p) - t);
     if (drift <= this.threshold) this.attempts = 0;
-    if (this.allowed && (this.host || jump > this.threshold)) {
+    if (
+      this.allowed &&
+      (this.host || jump > (this.player.seek ? 1.5 : this.threshold))
+    ) {
       this.send({
         type: "PLAYBACK_PROGRESS",
         position: t,
@@ -194,7 +289,8 @@ export class Sync {
       });
       return;
     }
-    this.strikes = drift > this.threshold ? this.strikes + 1 : 0;
+    this.strikes =
+      drift > (this.player.seek ? 1.5 : this.threshold) ? this.strikes + 1 : 0;
     this.status(
       this.strikes
         ? "Drift " + Math.round(drift) + "s"
@@ -203,5 +299,5 @@ export class Sync {
           : "Paused",
     );
     if (this.strikes >= 2 || (!p.playing && this.strikes)) this.correctDrift();
-  };
+  }
 }

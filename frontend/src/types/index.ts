@@ -1,5 +1,16 @@
 export type Media = {
-  kind: "movie" | "tv" | "anime";
+  kind:
+    | "movie"
+    | "tv"
+    | "anime"
+    | "youtube"
+    | "vimeo"
+    | "video"
+    | "hls"
+    | "dash"
+    | "local";
+  title?: string;
+  source?: string;
   id: number;
   season: number;
   episode: number;
@@ -24,7 +35,7 @@ export type Signal =
   | { type: "CALL_READY" };
 export type Control = "PLAYBACK_PLAY" | "PLAYBACK_PAUSE" | "PLAYBACK_PROGRESS";
 export type Client =
-  | Signal
+  | (Signal & { peer: string })
   | { type: Control; position: number; revision: number }
   | { type: "MEDIA_CHANGED"; media: Media; revision: number }
   | { type: "CONTROLS"; shared: boolean }
@@ -32,7 +43,7 @@ export type Client =
   | { type: "PLAYBACK_SYNC" | "LEAVE_ROOM" };
 export type Send = (m: Client) => void;
 export type Server =
-  | Signal
+  | (Signal & { peer: string })
   | ({ type: "ROOM_STATE"; now: number } & Room)
   | { type: "JOINED"; id: string; token: string; turn: RTCIceServer | null }
   | { type: "PONG"; at: number; now: number }

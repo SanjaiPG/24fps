@@ -5,17 +5,35 @@ const stun = [
 ];
 export class Call {
   local = new MediaStream();
-  remote = new MediaStream();
-  pc?: RTCPeerConnection;
-  host = false;
+  peers = new Map<string, Peer>();
   turn: RTCIceServer | null = null;
   only = false;
   send: Send;
   refresh: () => void;
   error: (s: string) => void;
-  retry?: number;
-  private queue: Promise<void> = Promise.resolve();
-  private pending: RTCIceCandidateInit[] = [];
+  reconcile(self: string, ids: string[]) {
+    for (const id of this.peers.keys()) if (!ids.includes(id)) this.remove(id);
+    for (const id of ids)
+      if (!this.peers.has(id)) {
+        const peer = new Peer(this, id);
+        this.peers.set(id, peer);
+        // Stable ordering elects one offerer per pair, independent of room roles.
+        peer.start(self < id);
+      }
+  }
+  remove(id: string) {
+    this.peers.get(id)?.disconnect();
+    this.peers.delete(id);
+  }
+  disconnect() {
+    for (const id of this.peers.keys()) this.remove(id);
+  }
+  restart() {
+    for (const peer of this.peers.values()) {
+      peer.start(peer.offerer);
+      if (peer.offerer) peer.signal({ type: "CALL_READY" });
+    }
+  }
   private generation = { audio: 0, video: 0 };
   private devices = Promise.resolve();
   constructor(send: Send, refresh: () => void, error: (s: string) => void) {
@@ -85,9 +103,34 @@ export class Call {
       };
     }
     this.refresh();
-    await this.sender(kind)?.replaceTrack(track);
+    await Promise.all(
+      [...this.peers.values()].map((p) => p.sender(kind)?.replaceTrack(track)),
+    );
   }
-  private sender(kind: string) {
+  dispose() {
+    this.generation.audio++;
+    this.generation.video++;
+    this.disconnect();
+    this.local.getTracks().forEach((t) => t.stop());
+  }
+}
+class Peer {
+  remote = new MediaStream();
+  pc?: RTCPeerConnection;
+  offerer = false;
+  call: Call;
+  id: string;
+  constructor(call: Call, id: string) {
+    this.call = call;
+    this.id = id;
+  }
+  send(m: Signal) {
+    this.call.send({ ...m, peer: this.id });
+  }
+  retry?: number;
+  private queue: Promise<void> = Promise.resolve();
+  private pending: RTCIceCandidateInit[] = [];
+  sender(kind: string) {
     return this.pc
       ?.getTransceivers()
       .find((t) => t.receiver.track.kind === kind)?.sender;
@@ -98,28 +141,23 @@ export class Call {
     this.pc = undefined;
     this.pending = [];
     this.remote = new MediaStream();
-    this.refresh();
+    this.call.refresh();
   }
-  dispose() {
-    this.generation.audio++;
-    this.generation.video++;
+  start(offerer: boolean) {
     this.disconnect();
-    this.local.getTracks().forEach((t) => t.stop());
-  }
-  start(host: boolean) {
-    this.disconnect();
-    this.host = host;
+    this.offerer = offerer;
     const pc = (this.pc = new RTCPeerConnection({
-      iceServers: this.turn && !this.only ? [...stun, this.turn] : stun,
+      iceServers:
+        this.call.turn && !this.call.only ? [...stun, this.call.turn] : stun,
     }));
-    // Only the host creates offers. Both media sections exist even with devices off.
-    if (host)
+    // Only the offerer creates offers. Both media sections exist even with devices off.
+    if (offerer)
       for (const kind of ["audio", "video"])
         pc.addTransceiver(kind, { direction: "sendrecv" });
     pc.ontrack = (e) => {
       if (this.pc === pc) {
         this.remote.addTrack(e.track);
-        this.refresh();
+        this.call.refresh();
       }
     };
     pc.onicecandidate = (e) => {
@@ -128,7 +166,7 @@ export class Call {
     };
     pc.oniceconnectionstatechange = pc.onconnectionstatechange = () => {
       if (this.pc !== pc) return;
-      this.refresh();
+      this.call.refresh();
       if (
         pc.connectionState === "connected" &&
         ["connected", "completed"].includes(pc.iceConnectionState)
@@ -140,14 +178,14 @@ export class Call {
       )
         this.recover(pc);
     };
-    if (!host) this.send({ type: "CALL_READY" });
+    if (!offerer) this.send({ type: "CALL_READY" });
     this.recover(pc, 15000);
   }
   private recover(pc: RTCPeerConnection, ms = 5000) {
     clearTimeout(this.retry);
     this.retry = window.setTimeout(() => {
       if (pc !== this.pc) return;
-      if (this.host) this.signal({ type: "CALL_READY" });
+      if (this.offerer) this.signal({ type: "CALL_READY" });
       else this.send({ type: "CALL_READY" });
       this.recover(pc, 15000);
     }, ms);
@@ -159,42 +197,43 @@ export class Call {
       .then(async () => {
         if (pc !== this.pc) return;
         if (msg.type === "ICE_CANDIDATE") {
-          if (!pc.remoteDescription) this.pending.push(msg.candidate);
-          else await pc.addIceCandidate(msg.candidate);
+          if (!pc.remoteDescription) {
+            if (this.pending.length < 128) this.pending.push(msg.candidate);
+          } else await pc.addIceCandidate(msg.candidate);
           return;
         }
         if (msg.type === "CALL_READY") {
-          if (!this.host) return;
+          if (!this.offerer) return;
           if (pc.signalingState === "have-local-offer")
             await pc.setLocalDescription({ type: "rollback" });
           pc.restartIce();
         } else {
-          if ((msg.type === "WEBRTC_OFFER") === this.host) return;
+          if ((msg.type === "WEBRTC_OFFER") === this.offerer) return;
           await pc.setRemoteDescription({
-            type: this.host ? "answer" : "offer",
+            type: this.offerer ? "answer" : "offer",
             sdp: msg.sdp,
           });
           for (const c of this.pending.splice(0))
             await pc.addIceCandidate(c).catch(() => {});
-          if (this.host) return;
+          if (this.offerer) return;
         }
         for (const t of pc.getTransceivers()) {
           t.direction = "sendrecv";
           await t.sender.replaceTrack(
-            this.local
+            this.call.local
               .getTracks()
               .find((x) => x.kind === t.receiver.track.kind) ?? null,
           );
         }
         if (this.pc !== pc) return;
         await pc.setLocalDescription(
-          this.host
+          this.offerer
             ? await pc.createOffer({ iceRestart: true })
             : await pc.createAnswer(),
         );
         if (this.pc !== pc) return;
         this.send({
-          type: this.host ? "WEBRTC_OFFER" : "WEBRTC_ANSWER",
+          type: this.offerer ? "WEBRTC_OFFER" : "WEBRTC_ANSWER",
           sdp: pc.localDescription!.sdp,
         });
         const sender = this.sender("video");
@@ -209,7 +248,7 @@ export class Call {
       })
       .catch(() => {
         if (this.pc === pc) {
-          this.error("Call interrupted. Retrying…");
+          this.call.error("Call interrupted. Retrying…");
           this.recover(pc);
         }
       });

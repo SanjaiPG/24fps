@@ -1,6 +1,7 @@
 use crate::{errors::*, models::*, playback::Playback, signaling};
 use tokio::sync::mpsc::Sender;
 use uuid::Uuid;
+pub const LIMIT: usize = 6;
 pub struct Member {
     pub person: Person,
     token: Uuid,
@@ -86,7 +87,7 @@ impl Room {
                 .find(|m| m.token == t)
                 .ok_or(DENIED)?
         } else {
-            if self.members.len() >= 2 {
+            if self.members.len() >= LIMIT {
                 return Err(FULL);
             }
             self.members.push(Member {
@@ -167,8 +168,17 @@ impl Room {
                     seek: true,
                 },
             ),
-            WebrtcOffer { .. } | WebrtcAnswer { .. } | IceCandidate { .. } | CallReady => {
-                self.broadcast(signaling::signal(input)?, Some(id))
+            WebrtcOffer { peer, .. }
+            | WebrtcAnswer { peer, .. }
+            | IceCandidate { peer, .. }
+            | CallReady { peer } => {
+                let target = self
+                    .members
+                    .iter()
+                    .find(|x| x.person.id == peer && peer != id)
+                    .and_then(|x| x.tx.as_ref())
+                    .ok_or("Peer unavailable")?;
+                send(target, &signaling::signal(input, id)?)
             }
             Controls { shared } if id == self.host => {
                 self.shared = shared;

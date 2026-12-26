@@ -8,10 +8,10 @@ Run `docker compose up --build -d` from the repository root after copying .env.e
 watch.example.org {
     reverse_proxy 127.0.0.1:3000
     header {
-        Referrer-Policy no-referrer
+        Referrer-Policy strict-origin-when-cross-origin
         X-Content-Type-Options nosniff
         Permissions-Policy "camera=(self), microphone=(self), display-capture=()"
-        Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-src https://embed.cinelite.st; connect-src 'self' wss://watch.example.org; frame-ancestors 'none'; base-uri 'none'"
+        Content-Security-Policy "default-src 'self'; script-src 'self' https://www.youtube.com https://s.ytimg.com; style-src 'self' 'unsafe-inline'; frame-src https://embed.cinelite.st https://www.youtube.com https://player.vimeo.com; media-src https: blob:; worker-src 'self' blob:; connect-src 'self' https: wss://watch.example.org; frame-ancestors 'none'; base-uri 'none'"
     }
 }
 ```
@@ -29,7 +29,7 @@ cargo build --release --locked
 New-Item -ItemType Directory -Force public
 Copy-Item ../frontend/dist/* public -Recurse -Force
 $env:ORIGINS = 'https://watch.example.org'
-.\target\release\syncframe.exe
+.\target\release\us.exe
 ```
 
 ## Split hosting
@@ -42,4 +42,4 @@ A Docker web service on Render can host the backend using the root Dockerfile. S
 
 Default ICE configuration uses only Google and Cloudflare STUN. A working HTTPS site or successful STUN gathering cannot guarantee two-device connectivity. For restrictive networks, self-host coturn with a public address, a trusted certificate for its hostname, a realm, use-auth-secret, static-auth-secret matching TURN_SECRET, tls-listening-port=443, and a reachable UDP relay port range. Use a separate IP from HTTPS when both bind 443. Set TURN_URL=turns:turn.example.org:443?transport=tcp and a random TURN_SECRET of at least 32 characters on the Rust server only. Configure quotas and deny internal, loopback and multicast peer ranges. Relay consumes bandwidth and may cost money.
 
-The backend issues time-limited HMAC credentials scoped by participant ID on join. Keep the server clock synchronized. The client can see its temporary credential. A relay forwards encrypted WebRTC packets, never the movie. Both peers should enable STUN-only mode to exclude relay. A network that only permits HTTP proxies may still prevent calls.
+The backend issues time-limited HMAC credentials scoped by participant ID on join. Keep the server clock synchronized. The client can see its temporary credential. A relay forwards encrypted WebRTC packets, never the movie. All participants should enable STUN-only mode to exclude relay. A network that only permits HTTP proxies may still prevent calls.

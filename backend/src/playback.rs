@@ -6,6 +6,12 @@ pub enum Kind {
     Movie,
     Tv,
     Anime,
+    Youtube,
+    Vimeo,
+    Video,
+    Hls,
+    Dash,
+    Local,
 }
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -14,6 +20,10 @@ pub struct Media {
     pub id: u32,
     pub season: u16,
     pub episode: u16,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub title: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub source: String,
 }
 #[derive(Serialize, Default)]
 pub struct Playback {
@@ -22,6 +32,36 @@ pub struct Playback {
     pub position: f64,
     pub timestamp: u64,
     pub revision: u64,
+}
+impl Media {
+    fn valid(&self) -> bool {
+        if self.id == 0
+            || self.season == 0
+            || self.episode == 0
+            || self.title.len() > 512
+            || self.title.chars().any(char::is_control)
+        {
+            return false;
+        }
+        let s = &self.source;
+        match self.kind {
+            Kind::Movie | Kind::Tv | Kind::Anime => s.is_empty(),
+            Kind::Youtube => {
+                s.len() == 11
+                    && s.bytes()
+                        .all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-')
+            }
+            Kind::Vimeo => !s.is_empty() && s.len() <= 15 && s.bytes().all(|c| c.is_ascii_digit()),
+            Kind::Local => s.is_empty() && !self.title.is_empty(),
+            _ => {
+                s.len() < 4096
+                    && s.starts_with("https://")
+                    && s.parse::<axum::http::Uri>().is_ok_and(|u| {
+                        u.host().is_some() && !u.authority().unwrap().as_str().contains('@')
+                    })
+            }
+        }
+    }
 }
 impl Playback {
     pub fn expected(&self, now: u64) -> f64 {
@@ -37,7 +77,7 @@ impl Playback {
         let changed = matches!(input, MediaChanged { .. });
         let (rev, pos, playing) = match input {
             MediaChanged { revision, media } => {
-                if media.id == 0 || media.season == 0 || media.episode == 0 {
+                if !media.valid() {
                     return Err("Invalid media");
                 }
                 if self.media.as_ref() == Some(&media) {

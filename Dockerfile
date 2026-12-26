@@ -12,9 +12,9 @@ RUN cargo build --release --locked
 
 FROM debian:bookworm-slim
 WORKDIR /app
-COPY --from=server /app/target/release/syncframe .
+COPY --from=server /app/target/release/us .
 COPY --from=web /web/dist public
 ENV BIND=0.0.0.0:3000
 USER 65532:65532
 EXPOSE 3000
-CMD ["./syncframe"]
+CMD ["./us"]

@@ -13,12 +13,12 @@ pub fn credentials(settings: &Option<(String, String)>, id: Uuid, expires: u64) 
         credential: STANDARD.encode(mac.finalize().into_bytes()),
     })
 }
-pub fn signal(input: Input) -> Check<Output<'static>> {
+pub fn signal(input: Input, peer: Uuid) -> Check<Output<'static>> {
     let valid = |s: &str| s.starts_with("v=0") && s.contains("\nm=") && s.len() < 48000;
     match input {
-        Input::WebrtcOffer { sdp } if valid(&sdp) => Ok(Output::WebrtcOffer { sdp }),
-        Input::WebrtcAnswer { sdp } if valid(&sdp) => Ok(Output::WebrtcAnswer { sdp }),
-        Input::IceCandidate { candidate: c }
+        Input::WebrtcOffer { sdp, .. } if valid(&sdp) => Ok(Output::WebrtcOffer { sdp, peer }),
+        Input::WebrtcAnswer { sdp, .. } if valid(&sdp) => Ok(Output::WebrtcAnswer { sdp, peer }),
+        Input::IceCandidate { candidate: c, .. }
             if c.candidate.starts_with("candidate:")
                 && c.candidate.len() < 2048
                 && (c.sdp_mid.is_some() || c.sdp_m_line_index.is_some())
@@ -26,9 +26,9 @@ pub fn signal(input: Input) -> Check<Output<'static>> {
                     .iter()
                     .all(|x| x.as_ref().is_none_or(|v| v.len() < 256)) =>
         {
-            Ok(Output::IceCandidate { candidate: c })
+            Ok(Output::IceCandidate { candidate: c, peer })
         }
-        Input::CallReady => Ok(Output::CallReady),
+        Input::CallReady { .. } => Ok(Output::CallReady { peer }),
         _ => Err("Invalid signal"),
     }
 }

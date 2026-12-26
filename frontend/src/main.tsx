@@ -18,8 +18,8 @@ import { motion } from "framer-motion";
 import { useRoom } from "./hooks/useRoom";
 import { Home, Brand } from "./pages/Home";
 import { Diagnostics } from "./pages/Diagnostics";
-import { Movie, Picker } from "./components/Movie";
-import { Tile } from "./components/Tile";
+import { Picker } from "./components/Movie";
+import { Stage } from "./components/Stage";
 import "./style.css";
 const invite =
   location.pathname.match(/^\/room\/([a-f0-9-]{36})\/?$/i)?.[1] ?? "";
@@ -38,6 +38,8 @@ function App() {
   const [modal, open] = useState(""),
     [layout, move] = useState(0),
     [wide, theatre] = useState(false);
+  const [file, setFile] = useState<File>();
+  const [scale, scaleTo] = useState(Number(localStorage.scale) || 100);
   const [devices, list] = useState<MediaDeviceInfo[]>([]);
   const [selected, select] = useState({ audio: "", video: "" });
   const [quality, setQuality] = useState("720p"),
@@ -89,8 +91,16 @@ function App() {
         }}
       />
     );
-  const peer = r?.participants.find((x) => x.id !== s.me),
-    host = r?.host === s.me;
+  const host = r?.host === s.me;
+  async function copyInvite() {
+    const url = location.origin + "/room/" + id;
+    try {
+      await navigator.clipboard.writeText(url);
+      notify("Invite link copied");
+    } catch {
+      window.prompt("Copy invitation", url);
+    }
+  }
   function close() {
     open("");
     if (diag) {
@@ -119,17 +129,7 @@ function App() {
         <div className="grow" />
         {id && (
           <>
-            <button
-              onClick={async () => {
-                const url = location.origin + "/room/" + id;
-                try {
-                  await navigator.clipboard.writeText(url);
-                  notify("Invite link copied");
-                } catch {
-                  window.prompt("Copy invitation", url);
-                }
-              }}
-            >
+            <button onClick={copyInvite}>
               <Link2 />
               Invite
             </button>
@@ -142,32 +142,16 @@ function App() {
       </header>
       {r ? (
         <>
-          <div className={"stage layout" + layout}>
-            <Movie session={s} choose={() => open("media")} quality={quality} />
-            <aside>
-              <Tile
-                stream={c.local}
-                local
-                name={
-                  sessionStorage.displayName +
-                  " · You" +
-                  (host ? " · Host" : "")
-                }
-                online={s.status === "Connected"}
-              />
-              <Tile
-                stream={c.remote}
-                name={
-                  peer
-                    ? peer.name + (!host ? " · Host" : "")
-                    : "Waiting for guest"
-                }
-                online={!!peer?.online}
-              />
-              <small>Call · {c.pc?.connectionState ?? "waiting"}</small>
-            </aside>
-          </div>
-          <nav className="row wrap">
+          <Stage
+            s={s}
+            layout={layout}
+            quality={quality}
+            choose={open}
+            invite={copyInvite}
+            file={file}
+            setFile={setFile}
+          />
+          <nav className="row wrap" style={{ fontSize: scale / 100 + "rem" }}>
             <button
               title={audio ? "Mute" : "Enable microphone"}
               aria-pressed={audio}
@@ -234,11 +218,29 @@ function App() {
                 />
                 {toggle}
               </>
-            ) : modal === "media" && r ? (
-              <Picker session={s} close={close} />
+            ) : modal !== "settings" && r ? (
+              <Picker
+                session={s}
+                initial={modal}
+                close={close}
+                setFile={setFile}
+              />
             ) : (
               <>
                 <h2>Settings</h2>
+                <label>
+                  Toolbar size · {scale}%
+                  <input
+                    type="range"
+                    min="75"
+                    max="145"
+                    value={scale}
+                    onChange={(e) => {
+                      scaleTo(+e.target.value);
+                      localStorage.scale = e.target.value;
+                    }}
+                  />
+                </label>
                 {(["video", "audio"] as const).map((k) => (
                   <label key={k}>
                     {k === "video" ? "Camera" : "Microphone"}
@@ -301,7 +303,7 @@ function App() {
                       s.send({ type: "CONTROLS", shared: e.target.checked })
                     }
                   />
-                  Both can control playback
+                  Everyone can control playback
                 </label>
                 {toggle}
                 <button

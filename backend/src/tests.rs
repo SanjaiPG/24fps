@@ -9,6 +9,10 @@ fn reservation_and_transfer() {
     let host = Uuid::new_v4();
     r.join("Guest".into(), None, guest, tx.clone(), 2, &None)
         .unwrap();
+    for _ in 2..crate::rooms::LIMIT {
+        r.join("Extra".into(), None, Uuid::new_v4(), tx.clone(), 2, &None)
+            .unwrap();
+    }
     assert!(
         r.join("Third".into(), None, Uuid::new_v4(), tx.clone(), 2, &None)
             .is_err()
@@ -29,6 +33,8 @@ fn projection_and_duplicates() {
             revision: 0,
             media: Media {
                 id: 42,
+                title: String::new(),
+                source: String::new(),
                 kind: Kind::Movie,
                 season: 1,
                 episode: 1,

@@ -15,6 +15,7 @@ export type EventData =
   | { type: "change"; media: Media }
   | { type: "exit" };
 export interface Player {
+  seek?(seconds: number): void;
   load(media: Media, time: number): void;
   action(action: "play" | "pause" | "toggle"): void;
   quality(value: string): void;

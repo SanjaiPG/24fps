@@ -78,7 +78,7 @@ async fn info(State(app): State<App>, Path(id): Path<Uuid>) -> Result<Json<Value
         .filter(|r| r.expires > now())
         .ok_or(StatusCode::NOT_FOUND)?;
     Ok(Json(
-        json!({"id":id,"full":room.members.len()>=2,"expires":room.expires}),
+        json!({"id":id,"full":room.members.len()>=crate::rooms::LIMIT,"expires":room.expires}),
     ))
 }
 async fn ws(

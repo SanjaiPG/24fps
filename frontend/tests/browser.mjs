@@ -10,33 +10,73 @@ const browser = await chromium.launch({
 try {
   const host = await browser.newPage(),
     guest = await browser.newPage({ viewport: { width: 390, height: 844 } });
-  for (const page of [host, guest]) {
-    await page
-      .context()
-      .grantPermissions(["camera", "microphone"], {
-        origin: "http://localhost:5173",
-      });
+  const third = await browser.newPage();
+  let loads = 0;
+  for (const page of [host, guest, third]) {
+    await page.route("https://www.wikidata.org/**", (r) =>
+      r.fulfill({ json: { search: [] } }),
+    );
+
+    await page.context().grantPermissions(["camera", "microphone"], {
+      origin: "http://localhost:5173",
+    });
     page.on("pageerror", (err) => console.error(err.message));
-    await page.route("https://embed.cinelite.st/**", (r) =>
+    await page.route("https://www.youtube.com/iframe_api", (r) =>
       r.fulfill({
-        contentType: "text/html",
-        body: '<script>onmessage=e=>{if(e.data.type==="CINELITE_CMD") parent.postMessage({type:"CINELITE_PLAYER_STATE",playing:e.data.action==="play"},"http://localhost:5173")}</script>',
+        contentType: "application/javascript",
+        body: `
+      window.YT={Player:class {
+        constructor(holder,opts){
+          this.options=opts;this.node=holder;
+          holder.dataset.testid="youtube";holder.dataset.video=opts.videoId
+          setTimeout(()=>opts.events.onReady(),0)
+        }
+        seekTo(t){this.time=t}
+        getCurrentTime(){return this.time||0}
+        playVideo(){this.node.textContent="YouTube playing";this.options.events.onStateChange({data:1})}
+        pauseVideo(){this.node.textContent="YouTube paused";this.options.events.onStateChange({data:2})}
+        destroy(){this.node.remove()}
+      }}
+      window.onYouTubeIframeAPIReady()
+    `,
       }),
+    );
+    await page.route(
+      "https://embed.cinelite.st/**",
+      (r) => (
+        loads++,
+        r.fulfill({
+          contentType: "text/html",
+          body: '<script>onmessage=e=>{if(e.data.type==="CINELITE_CMD") parent.postMessage({type:"CINELITE_PLAYER_STATE",playing:e.data.action==="play"},"http://localhost:5173")}</script>',
+        })
+      ),
     );
   }
   await host.goto("http://localhost:5173");
   await host.getByText("Create Room").click();
-  await host.getByText("Choose media").click();
-  await host.getByLabel("TMDB ID").fill("157336");
-  await host.getByText("Load in room").click();
+  await host.getByText("Find a movie").click();
+  await host.getByLabel("Search by title").fill("Interstellar");
+  await host
+    .locator(".results button")
+    .filter({ hasText: "Interstellar" })
+    .click();
   await guest.goto(host.url());
   await guest.getByText("Join Room").click();
-  await expect(guest.getByText("MOVIE #157336")).toBeVisible();
+  await expect(guest.getByText("Interstellar")).toBeVisible();
+  await third.goto(host.url());
+  await third.getByLabel("Display name").fill("Third");
+  await third.getByText("Join Room").click();
+  await expect(third.getByText("Interstellar")).toBeVisible();
+  await expect.poll(() => loads).toBe(3);
+  await guest.getByText("Resync").click();
+  await expect(guest.getByText("Paused", { exact: true })).toBeVisible();
   await host.getByRole("button", { name: "Play", exact: true }).click();
   await expect(guest.getByText("In sync")).toBeVisible();
-  await expect(host.getByText("Call · connected", { exact: true })).toBeVisible(
-    { timeout: 20000 },
-  );
+  for (const p of [host, guest, third])
+    await expect(
+      p.locator(".tile span").filter({ hasText: "connected" }),
+    ).toHaveCount(2, { timeout: 25000 });
+  expect(loads).toBe(3);
   await host.bringToFront();
   await host.getByTitle("Camera on").click();
   await expect(host.getByTitle("Camera off")).toBeVisible({ timeout: 12000 });
@@ -45,7 +85,7 @@ try {
       () =>
         guest
           .locator("video")
-          .last()
+          .nth(1)
           .evaluate((v) => v.videoWidth),
       { timeout: 10000 },
     )
@@ -56,7 +96,7 @@ try {
       () =>
         guest
           .locator("video")
-          .last()
+          .nth(1)
           .evaluate(
             (v) =>
               v.srcObject
@@ -66,6 +106,17 @@ try {
       { timeout: 12000 },
     )
     .toBe(2);
+  await expect
+    .poll(
+      () =>
+        third
+          .locator(".tile")
+          .filter({ hasText: "Host" })
+          .locator("video")
+          .evaluate((v) => v.videoWidth),
+      { timeout: 10000 },
+    )
+    .toBeGreaterThan(0);
   await host.getByRole("button", { name: "Pause", exact: true }).click();
   await expect(guest.getByText("Paused", { exact: true })).toBeVisible();
   await expect
@@ -73,7 +124,7 @@ try {
       () =>
         guest
           .locator("video")
-          .last()
+          .nth(1)
           .evaluate((v) => v.videoWidth),
       { timeout: 15000 },
     )
@@ -91,8 +142,25 @@ try {
         .evaluate((v) => v.srcObject.getTracks().length),
     )
     .toBe(0);
+  await host.getByText("Change", { exact: true }).click();
+  await host.getByRole("button", { name: "Link", exact: true }).click();
+  await host.getByLabel("Video link").fill("https://youtu.be/abcdefghijk");
+  await host.getByText("Load in room").click();
+  await expect(third.getByTestId("youtube")).toHaveAttribute(
+    "data-video",
+    "abcdefghijk",
+  );
+  await host.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(third.getByTestId("youtube")).toHaveText("YouTube playing");
+  await host.getByTitle("Resize camera panel").press("ArrowLeft");
+  await expect(host.locator(".stage")).toHaveAttribute("style", /25%/);
+  await host.locator(".tileGrip").first().press("ArrowDown");
+  await expect(host.locator(".tile").first()).toHaveAttribute(
+    "style",
+    /height:/,
+  );
   await host.getByText("Leave", { exact: true }).click();
-  console.log("Local two-context browser check passed");
+  console.log("Local three-context browser check passed");
 } finally {
   await browser.close();
 }

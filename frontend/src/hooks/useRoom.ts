@@ -24,10 +24,7 @@ export function useRoom(id: string, name: string, error: (s: string) => void) {
     localStorage.stun = value ? "yes" : "no";
     setOnly(value);
     call.only = value;
-    if (call.pc) {
-      call.start(call.host);
-      if (call.host) call.signal({ type: "CALL_READY" });
-    }
+    call.restart();
   }
   useEffect(() => {
     if (!id) return;
@@ -36,7 +33,6 @@ export function useRoom(id: string, name: string, error: (s: string) => void) {
       retry: number,
       heartbeat: number,
       self = "",
-      peer = "",
       last = 0,
       restoring = false;
     function connect() {
@@ -76,44 +72,49 @@ export function useRoom(id: string, name: string, error: (s: string) => void) {
             break;
           case "ROOM_STATE": {
             setRoom(m);
-            const other =
-              m.participants.find((x) => x.id !== self && x.online)?.id ?? "";
-            if (
-              other &&
-              (!call.pc || peer !== other || call.host !== (m.host === self))
-            )
-              call.start(m.host === self);
-            if (!other && call.pc) call.disconnect();
-            peer = other;
+            call.reconcile(
+              self,
+              m.participants
+                .filter((x) => x.online && x.id !== self)
+                .map((x) => x.id),
+            );
             if (sync.current) {
               sync.current.allowed = m.shared || m.host === self;
               sync.current.host = m.host === self;
-              sync.current.apply(
-                m.playback,
-                false,
-                restoring,
-                restoring &&
-                  Math.abs(clock.expected(m.playback) - sync.current.local()) >
-                    sync.current.threshold,
-              );
+              if (
+                JSON.stringify(sync.current.p?.media) ===
+                JSON.stringify(m.playback.media)
+              )
+                sync.current.apply(
+                  m.playback,
+                  false,
+                  restoring,
+                  restoring &&
+                    Math.abs(
+                      clock.expected(m.playback) - sync.current.local(),
+                    ) > sync.current.threshold,
+                );
             }
             restoring = false;
             break;
           }
           case "PARTICIPANT_JOINED":
           case "PARTICIPANT_LEFT":
-            peer = "";
-            call.disconnect();
+            call.remove(m.id);
             break;
           case "PONG":
             break;
           case "PLAYBACK_SYNC":
-            sync.current?.apply(
-              m.playback,
-              m.actor === self,
-              m.seek,
-              m.actor === null && m.seek,
-            );
+            if (
+              JSON.stringify(sync.current?.p?.media) ===
+              JSON.stringify(m.playback.media)
+            )
+              sync.current?.apply(
+                m.playback,
+                m.actor === self,
+                m.seek,
+                m.actor === null && m.seek,
+              );
             setRoom((r) => r && { ...r, playback: m.playback });
             break;
           case "ERROR":
@@ -135,13 +136,13 @@ export function useRoom(id: string, name: string, error: (s: string) => void) {
             }
             break;
           default:
-            call.signal(m);
+            call.peers.get(m.peer)?.signal(m);
         }
       };
       s.onclose = () => {
         clearInterval(heartbeat);
         if (quit) return;
-        peer = "";
+
         call.disconnect();
         restoring = true;
         setStatus("Reconnecting");

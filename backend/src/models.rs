@@ -13,10 +13,10 @@ pub enum Input {
     PlaybackSync,
     MediaChanged { revision: u64, media: Media },
     Controls { shared: bool },
-    WebrtcOffer { sdp: String },
-    WebrtcAnswer { sdp: String },
-    IceCandidate { candidate: Candidate },
-    CallReady,
+    WebrtcOffer { peer: Uuid, sdp: String },
+    WebrtcAnswer { peer: Uuid, sdp: String },
+    IceCandidate { peer: Uuid, candidate: Candidate },
+    CallReady { peer: Uuid },
 }
 #[derive(Serialize, Deserialize, Debug)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -67,15 +67,20 @@ pub enum Output<'a> {
         message: &'static str,
     },
     WebrtcOffer {
+        peer: Uuid,
         sdp: String,
     },
     WebrtcAnswer {
+        peer: Uuid,
         sdp: String,
     },
     IceCandidate {
+        peer: Uuid,
         candidate: Candidate,
     },
-    CallReady,
+    CallReady {
+        peer: Uuid,
+    },
 }
 #[derive(Serialize)]
 pub struct Turn {

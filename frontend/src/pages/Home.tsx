@@ -1,30 +1,20 @@
 import { useState, useEffect } from "react";
 import {
-  Plus,
   ArrowRight,
+  Plus,
+  Activity,
   Link2,
   LockKeyhole,
+  Users,
   Video,
-  RefreshCw,
-  Activity,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { api } from "../hooks/useRoom";
-import { Horizon } from "../components/Horizon";
 export function Brand() {
   return (
     <a href="/" className="brand">
-      <svg
-        viewBox="0 0 38 32"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="3.4"
-        strokeLinejoin="round"
-      >
-        <path d="M4 5Q4 2 7 4L24 15Q26 16 24 17L7 28Q4 30 4 27Z" />
-        <path d="M17 4L34 15Q36 16 34 17L17 28" />
-      </svg>
-      SyncFrame
+      <img src="/us.svg" alt="" />
+      us
     </a>
   );
 }
@@ -75,85 +65,105 @@ export function Home({
       wait(false);
     }
   }
+  const [joining, change] = useState(!!invite);
   return (
     <main className="landing">
       <header>
         <Brand />
+        <div className="grow" />
         <span className="connection">
           <i className={online ? "online" : ""} />
           {online ? "Connected" : "Connecting"}
         </span>
+        <a
+          className="health"
+          href="/diagnostics"
+          title="Connection diagnostics"
+        >
+          <Activity />
+        </a>
       </header>
-      <motion.section
-        className="hero"
-        initial={{ opacity: 0, y: 10 }}
+      <motion.div
+        className="copy"
+        initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
       >
-        <Horizon />
-        <div className="shade" />
-        <div className="copy">
-          <div className="eyebrow">
-            <span /> PRIVATE WATCH PARTY
-          </div>
-          <h1>
-            Watch together,
-            <br />
-            <em>wherever you are.</em>
-          </h1>
-          <p>
-            One movie, two screens. Enjoy synced playback
-            <br className="desktop" /> and live video chat in your own private
-            room.
-          </p>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              start(false);
-            }}
-          >
+        <div className="eyebrow">
+          <span />
+          PRIVATE WATCH PARTIES
+        </div>
+        <h1>
+          Watch together,
+          <br />
+          <em>wherever you are.</em>
+        </h1>
+        <p>
+          Movies, YouTube and your own videos, in sync.
+          <br />
+          See your friends and hear every reaction.
+        </p>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            start(!joining);
+          }}
+        >
+          <input
+            aria-label="Display name"
+            placeholder="Your display name"
+            value={name}
+            onChange={(e) => rename(e.target.value)}
+            maxLength={32}
+          />
+          {joining && (
             <input
-              aria-label="Display name"
-              placeholder="Your name (optional)"
-              value={name}
-              onChange={(e) => rename(e.target.value)}
-              maxLength={32}
+              required
+              autoFocus
+              aria-label="Room code"
+              placeholder="Paste a room code or invite link"
+              value={code}
+              onChange={(e) => edit(e.target.value)}
             />
-            {!invite && (
-              <>
-                <button
-                  className="primary"
-                  type="button"
-                  disabled={busy}
-                  onClick={() => start(true)}
-                >
+          )}
+          <div className="actions row">
+            <button className="primary" disabled={busy}>
+              {joining ? (
+                <>
+                  <ArrowRight />
+                  Join Room
+                </>
+              ) : (
+                <>
                   <Plus />
                   Create Room
-                </button>
-                <div className="or">or</div>
-              </>
-            )}
-            <div className="join">
-              <Link2 />
-              <input
-                required
-                aria-label="Room code"
-                placeholder="Room code or link"
-                value={code}
-                onChange={(e) => edit(e.target.value)}
-              />
-              <button disabled={busy}>
-                Join Room
-                <ArrowRight />
-              </button>
-            </div>
-            {error && <small role="alert">{error}</small>}
-          </form>
-        </div>
-      </motion.section>
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                change(!joining);
+                warn("");
+              }}
+            >
+              {joining ? (
+                "Back"
+              ) : (
+                <>
+                  <Link2 />
+                  Join Room
+                </>
+              )}
+            </button>
+          </div>
+          {error && <small role="alert">{error}</small>}
+        </form>
+      </motion.div>
       <footer>
         <span>
-          <RefreshCw />
-          Synced playback
+          <Users />
+          Up to 6 people
         </span>
         <span>
           <Video />
@@ -161,12 +171,8 @@ export function Home({
         </span>
         <span>
           <LockKeyhole />
-          Private for two
+          Invite only
         </span>
-        <a href="/diagnostics">
-          <Activity />
-          Diagnostics
-        </a>
       </footer>
     </main>
   );

@@ -3,7 +3,9 @@ import type { Call } from "../services/call";
 export function Diagnostics({ call, status }: { call: Call; status: string }) {
   const [stats, set] = useState<Record<string, string>>({});
   const [permissions, update] = useState<Record<string, string>>({});
-  const pc = call.pc;
+  const [selected, select] = useState("");
+  const peers = [...call.peers.values()];
+  const pc = (call.peers.get(selected) ?? peers[0])?.pc;
   useEffect(() => {
     let active = true;
     const previous = new Map<string, { bytes: number; time: number }>();
@@ -82,6 +84,18 @@ export function Diagnostics({ call, status }: { call: Call; status: string }) {
   return (
     <>
       <h2>Connection diagnostics</h2>
+      {peers.length > 1 && (
+        <label>
+          Connection
+          <select value={selected} onChange={(e) => select(e.target.value)}>
+            {peers.map((p, i) => (
+              <option key={p.id} value={p.id}>
+                Peer {i + 1} · {p.id.slice(0, 6)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <dl>
         {Object.entries({
           WebSocket: status,

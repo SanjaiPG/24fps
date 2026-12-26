@@ -1,5 +1,5 @@
 import { useRef, useEffect, useState } from "react";
-import { UserRound, Volume2 } from "lucide-react";
+import { UserRound, Volume2, GripHorizontal } from "lucide-react";
 export function Tile({
   stream,
   local = false,
@@ -12,6 +12,10 @@ export function Tile({
   online: boolean;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
+  const [height, resize] = useState<number>();
+  function setHeight(value: number) {
+    resize(Math.max(104, Math.min(innerHeight * 0.8, value)));
+  }
   const [blocked, set] = useState(false),
     [visible, show] = useState(false);
   const video = stream.getVideoTracks()[0],
@@ -35,7 +39,7 @@ export function Tile({
     };
   }, [stream, video, audio]);
   return (
-    <div className="tile">
+    <div className="tile" style={{ height }}>
       <UserRound size={32} />
       <video
         ref={ref}
@@ -58,6 +62,31 @@ export function Tile({
         <i className={online ? "online" : ""} />
         {name}
       </span>
+      <button
+        className="tileGrip"
+        title={"Resize camera · " + name}
+        onDoubleClick={() => resize(undefined)}
+        onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+        onPointerMove={(e) => {
+          if (e.currentTarget.hasPointerCapture(e.pointerId))
+            setHeight(
+              e.clientY -
+                e.currentTarget.parentElement!.getBoundingClientRect().top +
+                12,
+            );
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+            e.preventDefault();
+            setHeight(
+              e.currentTarget.parentElement!.clientHeight +
+                (e.key === "ArrowUp" ? -16 : 16),
+            );
+          }
+        }}
+      >
+        <GripHorizontal />
+      </button>
     </div>
   );
 }
