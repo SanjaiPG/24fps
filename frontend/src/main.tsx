@@ -31,7 +31,10 @@ import {
 import { Diagnostics } from "./pages/Diagnostics";
 import { Picker } from "./components/Movie";
 import { Stage } from "./components/Stage";
+import { Solo } from "./components/Solo";
+import { MaskTransition } from "./components/MaskTransition";
 import { cine } from "./services/sources";
+import type { Media } from "./types";
 import "./style.css";
 
 const invite =
@@ -39,6 +42,7 @@ const invite =
 
 function App() {
   const [diag, diagnose] = useState(location.pathname === "/diagnostics");
+  const [solo, setSolo] = useState(location.pathname === "/solo");
   const [id, join] = useState(
     (diag
       ? sessionStorage.room
@@ -65,6 +69,9 @@ function App() {
   const [dockShown, setDockShown] = useState(true);
   const [dockHovered, setDockHovered] = useState(false);
   const hideTimer = useRef<number | undefined>(undefined);
+  const pendingSwap = useRef<(() => void) | null>(null);
+  const pendingMedia = useRef<Media | null>(null);
+  const [maskActive, setMaskActive] = useState(false);
   const audio = !!c.local.getAudioTracks().length,
     video = !!c.local.getVideoTracks().length;
 
@@ -73,7 +80,24 @@ function App() {
     sessionStorage.displayName ||
     "Guest";
 
-  const keepBar = dockHovered || !!modal || diag;
+  const p = r?.playback;
+  const m = p?.media ?? null;
+  const isPlaying = !!(m && p?.playing);
+  const keepBar = dockHovered || !!modal || diag || !isPlaying;
+
+  const triggerMask = useCallback((swap: () => void) => {
+    pendingSwap.current = swap;
+    setMaskActive(true);
+  }, []);
+
+  const handleMaskSwap = useCallback(() => {
+    pendingSwap.current?.();
+    pendingSwap.current = null;
+  }, []);
+
+  const handleMaskDone = useCallback(() => {
+    setMaskActive(false);
+  }, []);
 
   const scheduleHide = useCallback(() => {
     clearTimeout(hideTimer.current);
@@ -84,8 +108,8 @@ function App() {
 
   const revealDock = useCallback(() => {
     setDockShown(true);
-    scheduleHide();
-  }, [scheduleHide]);
+    if (isPlaying) scheduleHide();
+  }, [isPlaying, scheduleHide]);
 
   useEffect(() => {
     if (!id) return;
@@ -102,10 +126,29 @@ function App() {
     if (!id) return;
     const onMove = (e: PointerEvent) => {
       if (e.clientY >= window.innerHeight - 108) revealDock();
+      else setDockHovered(false);
     };
+    const onBlur = () => setDockHovered(false);
     window.addEventListener("pointermove", onMove, { passive: true });
-    return () => window.removeEventListener("pointermove", onMove);
+    window.addEventListener("blur", onBlur);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("blur", onBlur);
+    };
   }, [id, revealDock]);
+
+  // Carry over media if upgrading from Solo mode into a room.
+  useEffect(() => {
+    if (r && pendingMedia.current && r.host === s.me) {
+      const media = pendingMedia.current;
+      pendingMedia.current = null;
+      s.send({
+        type: "MEDIA_CHANGED",
+        media,
+        revision: r.playback.revision,
+      });
+    }
+  }, [r, s]);
 
   useEffect(() => {
     if (modal === "settings") setNameDraft(myName);
@@ -119,7 +162,10 @@ function App() {
   }, [note]);
 
   useEffect(() => {
-    const pop = () => diagnose(location.pathname === "/diagnostics");
+    const pop = () => {
+      diagnose(location.pathname === "/diagnostics");
+      setSolo(location.pathname === "/solo");
+    };
     window.addEventListener("popstate", pop);
     return () => window.removeEventListener("popstate", pop);
   }, []);
@@ -149,21 +195,63 @@ function App() {
     );
   }
 
+  const mask = (
+    <MaskTransition
+      active={maskActive}
+      onSwap={handleMaskSwap}
+      onDone={handleMaskDone}
+    />
+  );
+
+  if (solo && !id) {
+    return (
+      <>
+        <Solo
+          onExit={() =>
+            triggerMask(() => {
+              history.pushState({}, "", "/");
+              setSolo(false);
+            })
+          }
+          onUpgrade={(roomId, token, media, soloFile) => {
+            sessionStorage.setItem(roomId, token);
+            sessionStorage.displayName = sessionStorage.displayName || "Host";
+            pendingMedia.current = media;
+            if (soloFile) setFile(soloFile);
+            triggerMask(() => {
+              history.replaceState({}, "", "/room/" + roomId);
+              setSolo(false);
+              join(roomId);
+            });
+          }}
+        />
+        {mask}
+      </>
+    );
+  }
+
   if (!id && !diag)
     return (
-      <Home
-        invite={invite}
-        enter={(key, name) => {
-          sessionStorage.displayName = name;
-          history.replaceState({}, "", "/room/" + key);
-          join(key);
-        }}
-      />
+      <>
+        <Home
+          invite={invite}
+          enter={(key, name) => {
+            sessionStorage.displayName = name;
+            history.replaceState({}, "", "/room/" + key);
+            join(key);
+          }}
+          enterSolo={() =>
+            triggerMask(() => {
+              history.pushState({}, "", "/solo");
+              setSolo(true);
+            })
+          }
+        />
+        {mask}
+      </>
     );
 
   const host = r?.host === s.me;
-  const p = r?.playback;
-  const m = p?.media ?? null;
   const allowed = !!(r && (r.shared || r.host === s.me));
   const hasMedia = !!m;
 
@@ -250,7 +338,7 @@ function App() {
             onPointerEnter={() => setDockHovered(true)}
             onPointerLeave={() => {
               setDockHovered(false);
-              scheduleHide();
+              if (isPlaying) scheduleHide();
             }}
             onFocus={() => setDockShown(true)}
           >
@@ -288,13 +376,18 @@ function App() {
                         <button
                           className="barBtn"
                           aria-label={p.playing ? "Pause" : "Play"}
-                          onClick={() =>
+                          onClick={() => {
+                            const nextPlay = !p.playing;
                             s.send({
-                              type: p.playing ? "PLAYBACK_PAUSE" : "PLAYBACK_PLAY",
+                              type: nextPlay ? "PLAYBACK_PLAY" : "PLAYBACK_PAUSE",
                               position: s.clock.expected(p),
                               revision: p.revision,
-                            })
-                          }
+                            });
+                            if (nextPlay) {
+                              setDockHovered(false);
+                              scheduleHide();
+                            }
+                          }}
                         >
                           {p.playing ? <Pause /> : <Play />}
                         </button>
@@ -581,6 +674,7 @@ function App() {
           {note}
         </div>
       )}
+      {mask}
     </main>
   );
 }
