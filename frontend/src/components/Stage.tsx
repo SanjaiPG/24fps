@@ -8,7 +8,9 @@ import {
 } from "lucide-react";
 import { Movie, type Session } from "./Movie";
 import { Tile } from "./Tile";
+
 const empty = new MediaStream();
+
 export function Stage({
   s,
   layout,
@@ -31,21 +33,28 @@ export function Stage({
   const [height, tall] = useState(Number(localStorage.screenHeight) || 0);
   const [reset, key] = useState(0);
   const r = s.room!,
-    people = r.participants.filter((p) => p.id !== s.me);
+    people = r.participants.filter((p) => p.id !== s.me),
+    onlineCount = r.participants.filter((p) => p.online).length;
+
   function resize(x: number) {
     const n = Math.max(16, Math.min(56, Math.round(x)));
     size(n);
     localStorage.rail = String(n);
   }
+
   function change(y: number) {
     const n = Math.max(185, Math.min(innerHeight * 1.4, Math.round(y)));
     tall(n);
     localStorage.screenHeight = String(n);
   }
+
   const vars = {
     "--rail": width + "%",
     ...(height ? { "--height": height + "px" } : {}),
   } as CSSProperties;
+
+  const openSeats = Math.max(0, 6 - r.participants.length);
+
   return (
     <div ref={stage} className={"stage layout" + layout} style={vars}>
       <div className="cinema">
@@ -82,6 +91,7 @@ export function Stage({
           <GripHorizontal />
         </button>
       </div>
+
       <button
         title="Resize camera panel"
         className="divider side"
@@ -105,11 +115,19 @@ export function Stage({
       >
         <GripVertical />
       </button>
-      <aside>
+
+      <aside className="balcony">
         <div className="row audience">
           <Users />
-          People{" "}
-          <small>{r.participants.filter((p) => p.online).length} / 6</small>
+          People <small>{onlineCount} / 6</small>
+          <div className="seatPips" aria-hidden="true">
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <span
+                key={i}
+                className={"seatPipDot" + (i < onlineCount ? " filled" : "")}
+              />
+            ))}
+          </div>
           <span className="grow" />
           <button
             title="Reset layout"
@@ -127,6 +145,8 @@ export function Stage({
           <Tile
             stream={s.call.local}
             local
+            tone={0}
+            label={sessionStorage.displayName || "You"}
             name={
               (sessionStorage.displayName || "You") +
               " · You" +
@@ -136,12 +156,14 @@ export function Stage({
             }
             online={s.status === "Connected"}
           />
-          {people.map((person) => {
+          {people.map((person, idx) => {
             const peer = s.call.peers.get(person.id);
             return (
               <Tile
                 key={person.id}
                 stream={peer?.remote ?? empty}
+                tone={(idx + 1) % 6}
+                label={person.name}
                 name={
                   person.name +
                   (person.id === r.host ? " · Host" : "") +
@@ -159,6 +181,18 @@ export function Stage({
               <UserPlus />
               Invite friends
             </button>
+          )}
+          {openSeats > 1 && (
+            <div className="ghostSeats" aria-hidden="true">
+              {Array.from({ length: Math.min(openSeats - 1, 4) }).map((_, i) => (
+                <div className="ghostSeatRow" key={i}>
+                  <span>
+                    Seat {String(r.participants.length + i + 2).padStart(2, "0")}
+                  </span>
+                  <span>Open</span>
+                </div>
+              ))}
+            </div>
           )}
         </div>
       </aside>

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, type CSSProperties } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Video,
@@ -21,8 +21,10 @@ import { Diagnostics } from "./pages/Diagnostics";
 import { Picker } from "./components/Movie";
 import { Stage } from "./components/Stage";
 import "./style.css";
+
 const invite =
   location.pathname.match(/^\/room\/([a-f0-9-]{36})\/?$/i)?.[1] ?? "";
+
 function App() {
   const [diag, diagnose] = useState(location.pathname === "/diagnostics");
   const [id, join] = useState(
@@ -46,17 +48,20 @@ function App() {
     [height, resize] = useState(360);
   const audio = !!c.local.getAudioTracks().length,
     video = !!c.local.getVideoTracks().length;
+
   useEffect(() => {
     if (note) {
       const t = setTimeout(() => notify(""), 4500);
       return () => clearTimeout(t);
     }
   }, [note]);
+
   useEffect(() => {
     const pop = () => diagnose(location.pathname === "/diagnostics");
     window.addEventListener("popstate", pop);
     return () => window.removeEventListener("popstate", pop);
   }, []);
+
   useEffect(() => {
     const update = () =>
       navigator.mediaDevices
@@ -68,6 +73,7 @@ function App() {
     return () =>
       navigator.mediaDevices?.removeEventListener("devicechange", update);
   }, [audio, video, modal]);
+
   function device(
     kind: "audio" | "video",
     on: boolean,
@@ -80,6 +86,7 @@ function App() {
       ),
     );
   }
+
   if (!id && !diag)
     return (
       <Home
@@ -91,7 +98,9 @@ function App() {
         }}
       />
     );
+
   const host = r?.host === s.me;
+
   async function copyInvite() {
     const url = location.origin + "/room/" + id;
     try {
@@ -101,6 +110,7 @@ function App() {
       window.prompt("Copy invitation", url);
     }
   }
+
   function close() {
     open("");
     if (diag) {
@@ -108,6 +118,9 @@ function App() {
       diagnose(false);
     }
   }
+
+  const sliderFill = ((scale - 75) / (145 - 75)) * 100 + "%";
+
   const toggle = (
     <label className="row">
       <input
@@ -118,14 +131,16 @@ function App() {
       STUN only (restarts call)
     </label>
   );
+
   return (
     <main className={"watch " + (wide ? "wide" : "")}>
-      <header>
+      <header className="watchHeader">
         <Brand />
         <span className="connection">
           <i className={s.status === "Connected" ? "online" : ""} />
           {id ? s.status : "Offline"}
         </span>
+        {id && <span className="roomCode">RM · {id.slice(0, 8)}</span>}
         <div className="grow" />
         {id && (
           <>
@@ -140,8 +155,9 @@ function App() {
           </>
         )}
       </header>
+
       {r ? (
-        <>
+        <div className="stageWrap">
           <Stage
             s={s}
             layout={layout}
@@ -151,13 +167,17 @@ function App() {
             file={file}
             setFile={setFile}
           />
-          <nav className="row wrap" style={{ fontSize: scale / 100 + "rem" }}>
+          <nav
+            className="deckBar row wrap"
+            style={{ fontSize: scale / 100 + "rem" }}
+          >
             <button
               title={audio ? "Mute" : "Enable microphone"}
               aria-pressed={audio}
               onClick={() => device("audio", !audio)}
             >
               {audio ? <Mic /> : <MicOff />}
+              <span className="deckCap">{audio ? "On" : "Mic"}</span>
             </button>
             <button
               title={video ? "Camera off" : "Camera on"}
@@ -165,6 +185,7 @@ function App() {
               onClick={() => device("video", !video)}
             >
               {video ? <Video /> : <VideoOff />}
+              <span className="deckCap">{video ? "Live" : "Cam"}</span>
             </button>
             <span className="separator" />
             <button
@@ -172,12 +193,14 @@ function App() {
               onClick={() => move(layout === 1 ? 0 : 1)}
             >
               <Columns2 />
+              <span className="deckCap">Flip</span>
             </button>
             <button
               title="Collapse or expand cameras"
               onClick={() => move(layout === 2 ? 0 : 2)}
             >
               <PanelRightClose />
+              <span className="deckCap">Rail</span>
             </button>
             <button
               title="Theatre mode"
@@ -188,22 +211,31 @@ function App() {
               }}
             >
               <Maximize />
+              <span className="deckCap">Wide</span>
             </button>
+            <span className="separator" />
             <button title="Settings" onClick={() => open("settings")}>
               <Settings />
+              <span className="deckCap">Gear</span>
             </button>
           </nav>
-        </>
+        </div>
       ) : (
-        id && <p>{s.status}</p>
+        id && (
+          <div style={{ padding: "48px 24px", fontFamily: "var(--font-mono)" }}>
+            {s.status}
+          </div>
+        )
       )}
+
       {(modal || diag) && (
         <div className="backdrop" onClick={close}>
           <motion.div
             role="dialog"
             aria-modal="true"
-            initial={{ y: 14 }}
-            animate={{ y: 0 }}
+            initial={{ opacity: 0, y: 14, scale: 0.985 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             className="panel"
             onClick={(e) => e.stopPropagation()}
           >
@@ -227,85 +259,109 @@ function App() {
               />
             ) : (
               <>
-                <h2>Settings</h2>
-                <label>
-                  Toolbar size · {scale}%
-                  <input
-                    type="range"
-                    min="75"
-                    max="145"
-                    value={scale}
-                    onChange={(e) => {
-                      scaleTo(+e.target.value);
-                      localStorage.scale = e.target.value;
-                    }}
-                  />
-                </label>
-                {(["video", "audio"] as const).map((k) => (
-                  <label key={k}>
-                    {k === "video" ? "Camera" : "Microphone"}
-                    <select
-                      value={selected[k]}
+                <div className="panelHead">
+                  <h2>Settings</h2>
+                  <span className="panelTag">Console</span>
+                </div>
+
+                <div className="settingGroup">
+                  <span className="settingGroupTitle">Display & Toolbar</span>
+                  <label>
+                    Toolbar size · {scale}%
+                    <input
+                      type="range"
+                      min="75"
+                      max="145"
+                      value={scale}
+                      style={{ "--fill": sliderFill } as CSSProperties}
                       onChange={(e) => {
-                        const v = e.target.value;
-                        select({ ...selected, [k]: v });
-                        if (k === "video" ? video : audio) device(k, true, v);
+                        scaleTo(+e.target.value);
+                        localStorage.scale = e.target.value;
                       }}
-                    >
-                      <option value="">System default</option>
-                      {devices
-                        .filter((d) => d.kind === k + "input" && d.deviceId)
-                        .map((d, i) => (
-                          <option key={d.deviceId} value={d.deviceId}>
-                            {d.label || k + " " + (i + 1)}
+                    />
+                  </label>
+                </div>
+
+                <div className="settingGroup">
+                  <span className="settingGroupTitle">Media Inputs</span>
+                  {(["video", "audio"] as const).map((k) => (
+                    <label key={k}>
+                      {k === "video" ? "Camera" : "Microphone"}
+                      <select
+                        value={selected[k]}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          select({ ...selected, [k]: v });
+                          if (k === "video" ? video : audio) device(k, true, v);
+                        }}
+                      >
+                        <option value="">System default</option>
+                        {devices
+                          .filter((d) => d.kind === k + "input" && d.deviceId)
+                          .map((d, i) => (
+                            <option key={d.deviceId} value={d.deviceId}>
+                              {d.label || k + " " + (i + 1)}
+                            </option>
+                          ))}
+                      </select>
+                    </label>
+                  ))}
+                  <div className="row">
+                    <label className="grow">
+                      Camera quality
+                      <select
+                        value={height}
+                        onChange={(e) => {
+                          resize(+e.target.value);
+                          if (video)
+                            device(
+                              "video",
+                              true,
+                              selected.video,
+                              +e.target.value,
+                            );
+                        }}
+                      >
+                        {[240, 360, 480, 720].map((x) => (
+                          <option value={x} key={x}>
+                            {x}p
                           </option>
                         ))}
-                    </select>
+                      </select>
+                    </label>
+                    <label className="grow">
+                      Movie starting quality
+                      <select
+                        value={quality}
+                        onChange={(e) => {
+                          setQuality(e.target.value);
+                          s.sync.current?.player.quality(e.target.value);
+                        }}
+                      >
+                        {["480p", "720p", "1080p"].map((q) => (
+                          <option key={q}>{q}</option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                </div>
+
+                <div className="settingGroup">
+                  <span className="settingGroupTitle">Room & Network</span>
+                  <label className="row">
+                    <input
+                      type="checkbox"
+                      disabled={!host}
+                      checked={!!r?.shared}
+                      onChange={(e) =>
+                        s.send({ type: "CONTROLS", shared: e.target.checked })
+                      }
+                    />
+                    Everyone can control playback
                   </label>
-                ))}
-                <label>
-                  Camera quality
-                  <select
-                    value={height}
-                    onChange={(e) => {
-                      resize(+e.target.value);
-                      if (video)
-                        device("video", true, selected.video, +e.target.value);
-                    }}
-                  >
-                    {[240, 360, 480, 720].map((x) => (
-                      <option value={x} key={x}>
-                        {x}p
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Movie starting quality
-                  <select
-                    value={quality}
-                    onChange={(e) => {
-                      setQuality(e.target.value);
-                      s.sync.current?.player.quality(e.target.value);
-                    }}
-                  >
-                    {["480p", "720p", "1080p"].map((q) => (
-                      <option key={q}>{q}</option>
-                    ))}
-                  </select>
-                </label>
-                <label className="row">
-                  <input
-                    type="checkbox"
-                    disabled={!host}
-                    checked={!!r?.shared}
-                    onChange={(e) =>
-                      s.send({ type: "CONTROLS", shared: e.target.checked })
-                    }
-                  />
-                  Everyone can control playback
-                </label>
-                {toggle}
+                  {toggle}
+                </div>
+
                 <button
                   onClick={() => {
                     open("");
@@ -321,6 +377,7 @@ function App() {
           </motion.div>
         </div>
       )}
+
       {note && (
         <div className="toast" role="status">
           {note}
@@ -329,4 +386,5 @@ function App() {
     </main>
   );
 }
+
 createRoot(document.getElementById("root")!).render(<App />);

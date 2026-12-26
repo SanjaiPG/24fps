@@ -1,14 +1,28 @@
 import { useRef, useEffect, useState } from "react";
-import { UserRound, Volume2, GripHorizontal } from "lucide-react";
+import { Volume2, GripHorizontal } from "lucide-react";
+
+function initials(raw: string) {
+  const clean = raw.trim();
+  if (!clean) return "U";
+  const parts = clean.split(/\s+/);
+  return (
+    (parts[0][0] || "") + (parts.length > 1 ? parts[1][0] : "")
+  ).toUpperCase();
+}
+
 export function Tile({
   stream,
   local = false,
   name,
+  label,
+  tone = 0,
   online,
 }: {
   stream: MediaStream;
   local?: boolean;
   name: string;
+  label?: string;
+  tone?: number;
   online: boolean;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
@@ -20,6 +34,7 @@ export function Tile({
     [visible, show] = useState(false);
   const video = stream.getVideoTracks()[0],
     audio = stream.getAudioTracks()[0];
+
   useEffect(() => {
     const el = ref.current!;
     el.srcObject = stream;
@@ -38,9 +53,12 @@ export function Tile({
       el.srcObject = null;
     };
   }, [stream, video, audio]);
+
   return (
     <div className="tile" style={{ height }}>
-      <UserRound size={32} />
+      <div className={`tileAvatar tone${tone}`} aria-hidden="true">
+        {initials(label || name)}
+      </div>
       <video
         ref={ref}
         muted={local}
@@ -58,7 +76,7 @@ export function Tile({
           Enable playback
         </button>
       )}
-      <span>
+      <span title={name}>
         <i className={online ? "online" : ""} />
         {name}
       </span>

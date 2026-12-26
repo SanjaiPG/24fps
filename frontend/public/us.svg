@@ -1,1 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="15" fill="#c2b1ff"/><path d="M10 14v12c0 15 22 15 22 0V14" stroke="#171329" stroke-width="5.5" fill="none" stroke-linecap="round"/><path d="M20 10q-2-1-2 2v12q0 3 2 2l10-6q3-2 0-4z" fill="#171329"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- High-contrast International Vermilion 35mm Cinema Stamp -->
+  <rect width="64" height="64" rx="14" fill="#E03828"/>
+  <!-- Bold sculpted geometric 'u' embrace in warm projection bone -->
+  <path
+    d="M15 17v18.5C15 44.6 22.1 51 31 51c5.1 0 9.6-2.1 12.6-5.5V49.5H50V17h-7.8v18.2c0 5.3-4.1 9.2-9.8 9.2-5.6 0-9.6-3.9-9.6-9.2V17H15Z"
+    fill="#F7F1E7"
+  />
+  <!-- Matte obsidian projector aperture lens -->
+  <circle cx="32.6" cy="22.4" r="5.6" fill="#0B0A09"/>
+</svg>

@@ -10,7 +10,9 @@ import {
   ArrowRight,
   Film,
   Clapperboard,
+  Upload,
 } from "lucide-react";
+import { motion } from "framer-motion";
 import { Sync } from "../services/sync";
 import { Deck, parseLink, cine } from "../services/sources";
 import {
@@ -22,8 +24,10 @@ import {
 } from "../services/search";
 import type { useRoom } from "../hooks/useRoom";
 import type { Media } from "../types";
+
 export type Session = ReturnType<typeof useRoom>;
 type Mode = "Search" | "Link" | "File";
+
 export function Movie({
   session: s,
   choose,
@@ -47,10 +51,12 @@ export function Movie({
   const external =
     m && ["video", "hls", "dash"].includes(m.kind) && m.source !== trusted;
   const local = m?.kind === "local" && file?.name !== m.title;
+
   useEffect(() => {
     const sync = s.sync.current!;
     if (sync) sync.quality = quality;
   }, [quality, s.sync]);
+
   useEffect(() => {
     if (external || local) return;
     const player = new Deck(root.current!, {
@@ -69,6 +75,7 @@ export function Movie({
       s.sync.current = null;
     };
   }, [s.clock, s.send, s.sync, file, external, local]);
+
   useEffect(() => {
     const sync = s.sync.current;
     if (!sync) return;
@@ -77,40 +84,61 @@ export function Movie({
     sync.quality = quality;
     if (sync.p !== p) sync.apply(p);
   }, [s.sync, allowed, r.host, s.me, quality, p, file, external, local]);
+
+  const ledClass =
+    status === "In sync"
+      ? "led sync"
+      : /Drift|Loading|Starting|Waiting/i.test(status)
+        ? "led warn"
+        : "led";
+
   return (
     <section className="movie">
       <div className={"screen " + (!m ? "poster" : "")}>
         <div className="deck" ref={root} />
         {!m && (
-          <div className="empty">
-            <div className="eyebrow">
-              <Clapperboard /> MOVIE NIGHT
+          <>
+            <div className="viewfinder" aria-hidden="true">
+              <span className="viewfinderTag">
+                <i className="led live" />
+                1.85:1 · 24FPS · Standby
+              </span>
             </div>
-            <h2>{allowed ? "What’s playing?" : "Waiting for the host"}</h2>
-            {allowed ? (
-              <>
-                <p>Find a title or bring your own video.</p>
-                <div className="row wrap">
-                  <button className="primary" onClick={() => choose("Search")}>
-                    <Search />
-                    Find a movie
-                  </button>
-                  <button onClick={() => choose("Link")}>
-                    <Link2 />
-                    Paste a link
-                  </button>
-                  <button
-                    onClick={() => choose("File")}
-                    title="Open local file"
-                  >
-                    <FolderOpen />
-                  </button>
-                </div>
-              </>
-            ) : (
-              <p>The video will appear here when your host selects it.</p>
-            )}
-          </div>
+            <div className="empty">
+              <div className="eyebrow">
+                <Clapperboard /> Booth Ready
+              </div>
+              <h2>{allowed ? "What’s playing?" : "Waiting for the host"}</h2>
+              {allowed ? (
+                <>
+                  <p>Search the catalog, paste a link, or open a local file.</p>
+                  <div className="row wrap">
+                    <button
+                      className="primary"
+                      onClick={() => choose("Search")}
+                    >
+                      <Search />
+                      Find a movie
+                    </button>
+                    <button onClick={() => choose("Link")}>
+                      <Link2 />
+                      Paste a link
+                    </button>
+                    <button
+                      onClick={() => choose("File")}
+                      title="Open local file"
+                    >
+                      <FolderOpen />
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <p>
+                  The feature will appear here once your host queues a title.
+                </p>
+              )}
+            </div>
+          </>
         )}
         {external && (
           <div className="consent">
@@ -121,7 +149,9 @@ export function Movie({
                 : "an external provider"}{" "}
               to watch this video?
             </p>
-            <button onClick={() => approve(m.source!)}>Load video</button>
+            <button className="primary" onClick={() => approve(m.source!)}>
+              Load video
+            </button>
           </div>
         )}
         {local && (
@@ -140,6 +170,7 @@ export function Movie({
           </label>
         )}
       </div>
+
       <div className="row wrap details">
         <Film />
         <strong>
@@ -147,8 +178,9 @@ export function Movie({
             ? (m.title || m.kind.toUpperCase() + " #" + m.id) +
               (m.kind === "tv" ? " · S" + m.season : "") +
               (["tv", "anime"].includes(m.kind) ? " E" + m.episode : "")
-            : "Ready for movie night"}
+            : "Ready for screening"}
         </strong>
+        {m && <span className="detailsChip">{m.kind}</span>}
         {m && allowed && (
           <button onClick={() => choose("Search")}>
             <Plus />
@@ -158,7 +190,10 @@ export function Movie({
         <span className="grow" />
         {m && !external && !local && (
           <>
-            <small role="status">{status}</small>
+            <small className="syncBadge" role="status">
+              <i className={ledClass} />
+              {status}
+            </small>
             {allowed && (
               <button
                 aria-label={p.playing ? "Pause" : "Play"}
@@ -194,6 +229,7 @@ export function Movie({
     </section>
   );
 }
+
 export function Picker({
   session: s,
   close,
@@ -215,6 +251,7 @@ export function Picker({
   const [season, setSeason] = useState(1),
     [episode, setEpisode] = useState(1);
   const term = q.trim();
+
   useEffect(() => {
     warn("");
     list([]);
@@ -239,11 +276,13 @@ export function Picker({
       controller.abort();
     };
   }, [term, kind, mode]);
+
   const matches = [
     ...new Map(
       [...suggestions(kind, term), ...results].map((x) => [x.id, x]),
     ).values(),
   ].slice(0, 12);
+
   function load(media: Media) {
     s.send({
       type: "MEDIA_CHANGED",
@@ -252,14 +291,25 @@ export function Picker({
     });
     close();
   }
+
   return (
     <>
-      <h2>Add to room</h2>
+      <div className="panelHead">
+        <h2>Queue Feature</h2>
+        <span className="panelTag">Cat · {matches.length} Titles</span>
+      </div>
       <div className="tabs">
         {["Search", "Link", "File"].map((t, i) => (
           <button key={t} aria-pressed={mode === t} onClick={() => tab(t)}>
             {[<Search key="s" />, <Link2 key="l" />, <FolderOpen key="f" />][i]}
             {t}
+            {mode === t && (
+              <motion.span
+                layoutId="pickerTabInk"
+                className="tabInk"
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              />
+            )}
           </button>
         ))}
       </div>
@@ -285,7 +335,7 @@ export function Picker({
             onChange={(e) => type(e.target.value)}
             maxLength={100}
           />
-          <small>
+          <small className="mono">
             {note ||
               (term
                 ? matches.length
@@ -294,7 +344,7 @@ export function Picker({
                 : "Quick picks")}
           </small>
           <div className="results">
-            {matches.map((item) => (
+            {matches.map((item, idx) => (
               <button
                 key={item.id}
                 aria-pressed={picked?.id === item.id}
@@ -303,12 +353,19 @@ export function Picker({
                   else pick(item);
                 }}
               >
-                <Film />
+                <span className="resultIndex">
+                  {String(idx + 1).padStart(2, "0")}
+                </span>
                 <div>
                   {item.title}
-                  <small>{item.description}</small>
+                  {item.description && !/^\d{4}$/.test(item.description) && (
+                    <small>{item.description}</small>
+                  )}
                 </div>
-                <ArrowRight />
+                <span className="resultYear">
+                  {/^\d{4}$/.test(item.description) ? item.description : ""}
+                  <ArrowRight size={14} />
+                </span>
               </button>
             ))}
           </div>
@@ -322,7 +379,7 @@ export function Picker({
               <strong>{picked.title}</strong>
               <div className="row">
                 {kind === "tv" && (
-                  <label>
+                  <label className="grow">
                     Season
                     <input
                       type="number"
@@ -334,7 +391,7 @@ export function Picker({
                     />
                   </label>
                 )}
-                <label>
+                <label className="grow">
                   Episode
                   <input
                     type="number"
@@ -376,12 +433,17 @@ export function Picker({
             YouTube, Vimeo, MP4, WebM, HLS (.m3u8) or DASH (.mpd). Use a public
             link without private tokens. Everyone in the room receives the link.
           </small>
-          {note && <small role="alert">{note}</small>}
+          {note && (
+            <small className="entryError" role="alert">
+              {note}
+            </small>
+          )}
           <button className="primary">Load in room</button>
         </form>
       ) : (
-        <label>
-          Local video
+        <label className="dropzone">
+          <Upload size={22} />
+          <span>Local video</span>
           <input
             type="file"
             accept="video/*"
@@ -399,7 +461,7 @@ export function Picker({
               }
             }}
           />
-          <small>
+          <small style={{ textTransform: "none", fontFamily: "var(--font-sans)" }}>
             Everyone opens their own copy with the same filename. Only the name
             and timing are shared.
           </small>

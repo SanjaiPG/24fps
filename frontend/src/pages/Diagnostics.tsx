@@ -1,11 +1,23 @@
 import { useEffect, useState } from "react";
 import type { Call } from "../services/call";
+
+function toneFor(v: string | undefined) {
+  if (!v) return "";
+  if (["Connected", "connected", "granted", "Direct", "completed"].includes(v))
+    return "ok";
+  if (["prompt", "connecting", "Relayed", "checking"].includes(v)) return "warn";
+  if (["denied", "failed", "disconnected", "Not connected"].includes(v))
+    return "bad";
+  return "";
+}
+
 export function Diagnostics({ call, status }: { call: Call; status: string }) {
   const [stats, set] = useState<Record<string, string>>({});
   const [permissions, update] = useState<Record<string, string>>({});
   const [selected, select] = useState("");
   const peers = [...call.peers.values()];
   const pc = (call.peers.get(selected) ?? peers[0])?.pc;
+
   useEffect(() => {
     let active = true;
     const previous = new Map<string, { bytes: number; time: number }>();
@@ -81,9 +93,49 @@ export function Diagnostics({ call, status }: { call: Call; status: string }) {
       clearInterval(timer);
     };
   }, [pc]);
+
+  const rows = Object.entries({
+    ...permissions,
+    ICE: pc?.iceConnectionState,
+    Peer: pc?.connectionState,
+    ...Object.fromEntries(
+      [
+        "Local",
+        "Remote",
+        "Relay protocol",
+        "video send",
+        "audio send",
+        "Receive loss",
+        "Resolution",
+        "FPS",
+      ].map((k) => [k, stats[k]]),
+    ),
+  });
+
   return (
     <>
-      <h2>Connection diagnostics</h2>
+      <div className="panelHead">
+        <h2>Connection diagnostics</h2>
+        <span className="panelTag">Telemetry</span>
+      </div>
+
+      <div className="diagHero">
+        <div className="diagStat">
+          <span>Signal</span>
+          <strong className={toneFor(status)}>{status}</strong>
+        </div>
+        <div className="diagStat">
+          <span>Route</span>
+          <strong className={toneFor(stats.Path)}>
+            {stats.Path || "—"}
+          </strong>
+        </div>
+        <div className="diagStat">
+          <span>Latency</span>
+          <strong>{stats.RTT || "—"}</strong>
+        </div>
+      </div>
+
       {peers.length > 1 && (
         <label>
           Connection
@@ -96,33 +148,16 @@ export function Diagnostics({ call, status }: { call: Call; status: string }) {
           </select>
         </label>
       )}
-      <dl>
-        {Object.entries({
-          WebSocket: status,
-          ...permissions,
-          ICE: pc?.iceConnectionState,
-          Peer: pc?.connectionState,
-          ...Object.fromEntries(
-            [
-              "Local",
-              "Remote",
-              "Path",
-              "Relay protocol",
-              "RTT",
-              "video send",
-              "audio send",
-              "Receive loss",
-              "Resolution",
-              "FPS",
-            ].map((k) => [k, stats[k]]),
-          ),
-        }).map(([k, v]) => (
+
+      <dl className="diagGrid">
+        {rows.map(([k, v]) => (
           <div key={k}>
             <dt>{k}</dt>
-            <dd>{v || "—"}</dd>
+            <dd className={toneFor(v)}>{v || "—"}</dd>
           </div>
         ))}
       </dl>
+
       <small>
         Join a room with a second device to measure the active path. STUN
         gathering alone does not confirm connectivity.
