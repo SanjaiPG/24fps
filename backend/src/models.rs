@@ -1,0 +1,85 @@
+use crate::playback::{Media, Playback};
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+#[derive(Deserialize, Debug)]
+#[serde(tag = "type", rename_all = "SCREAMING_SNAKE_CASE", deny_unknown_fields)]
+pub enum Input {
+    JoinRoom { name: String, token: Option<Uuid> },
+    LeaveRoom,
+    Ping { at: u64 },
+    PlaybackPlay { revision: u64, position: f64 },
+    PlaybackPause { revision: u64, position: f64 },
+    PlaybackProgress { revision: u64, position: f64 },
+    PlaybackSync,
+    MediaChanged { revision: u64, media: Media },
+    Controls { shared: bool },
+    WebrtcOffer { sdp: String },
+    WebrtcAnswer { sdp: String },
+    IceCandidate { candidate: Candidate },
+    CallReady,
+}
+#[derive(Serialize, Deserialize, Debug)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Candidate {
+    pub candidate: String,
+    pub sdp_mid: Option<String>,
+    pub sdp_m_line_index: Option<u16>,
+    pub username_fragment: Option<String>,
+}
+#[derive(Serialize, Clone)]
+pub struct Person {
+    pub id: Uuid,
+    pub name: String,
+    pub online: bool,
+}
+#[derive(Serialize)]
+#[serde(tag = "type", rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum Output<'a> {
+    Joined {
+        id: Uuid,
+        token: Uuid,
+        turn: Option<Turn>,
+    },
+    RoomState {
+        host: Uuid,
+        participants: Vec<Person>,
+        shared: bool,
+        playback: &'a Playback,
+        now: u64,
+    },
+    ParticipantJoined {
+        id: Uuid,
+    },
+    ParticipantLeft {
+        id: Uuid,
+    },
+    PlaybackSync {
+        playback: &'a Playback,
+        now: u64,
+        actor: Option<Uuid>,
+        seek: bool,
+    },
+    Pong {
+        at: u64,
+        now: u64,
+    },
+    Error {
+        message: &'static str,
+    },
+    WebrtcOffer {
+        sdp: String,
+    },
+    WebrtcAnswer {
+        sdp: String,
+    },
+    IceCandidate {
+        candidate: Candidate,
+    },
+    CallReady,
+}
+#[derive(Serialize)]
+pub struct Turn {
+    pub urls: String,
+    pub username: String,
+    pub credential: String,
+}

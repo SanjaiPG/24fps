@@ -1,0 +1,13 @@
+services:
+  syncframe:
+    build: .
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      ORIGINS: ${ORIGINS:-http://localhost:3000}
+      ROOM_TTL_SECONDS: ${ROOM_TTL_SECONDS:-21600}
+      TURN_URL: ${TURN_URL:-}
+      TURN_SECRET: ${TURN_SECRET:-}
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]

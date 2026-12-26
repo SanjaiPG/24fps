@@ -1,0 +1,85 @@
+import { WebSocket } from "ws";
+import assert from "node:assert/strict";
+import { once } from "node:events";
+const origin = "http://localhost:5173";
+const base = "http://127.0.0.1:3000";
+async function create() {
+  const response = await fetch(base + "/api/rooms", {
+    method: "POST",
+    headers: { origin },
+  });
+  assert.equal(response.status, 200);
+  return response.json();
+}
+const a = await create(),
+  b = await create();
+const sockets = [];
+async function join({ id, token }) {
+  const ws = new WebSocket(base.replace("http", "ws") + "/ws/" + id, {
+    origin,
+  });
+  sockets.push(ws);
+  const inbox = [];
+  ws.on("message", (m) => inbox.push(JSON.parse(m)));
+  await once(ws, "open");
+  const send = (m) => ws.send(JSON.stringify(m));
+  send({ type: "JOIN_ROOM", name: "Test", token });
+  async function read(type) {
+    for (let i = 0; i < 200; i++) {
+      const j = inbox.findIndex((m) => m.type === type);
+      if (j >= 0) return inbox.splice(j, 1)[0];
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    throw Error("Missing " + type);
+  }
+  return { send, read, ws, inbox };
+}
+try {
+  const untrusted = new WebSocket(base.replace("http", "ws") + "/ws/" + a.id, {
+    origin: "https://untrusted.invalid",
+  });
+  await assert.rejects(once(untrusted, "open"), /403/);
+  const bad = await join({ ...a, token: b.token });
+  assert.equal((await bad.read("ERROR")).message, "Invalid session");
+  const host = await join(a),
+    other = await join(b),
+    guest = await join({ id: a.id });
+  const session = await guest.read("JOINED");
+  const third = await join({ id: a.id });
+  assert.equal((await third.read("ERROR")).message, "Room full");
+  const media = { kind: "movie", id: 42, episode: 1, season: 1 };
+  const change = { type: "MEDIA_CHANGED", revision: 0, media };
+  guest.send(change);
+  assert.equal((await guest.read("ERROR")).message, "Host controls playback");
+  host.send(change);
+  assert.deepEqual((await guest.read("PLAYBACK_SYNC")).playback.media, media);
+  host.send({ type: "PLAYBACK_PLAY", revision: 1, position: 12 });
+  assert.equal((await guest.read("PLAYBACK_SYNC")).playback.playing, true);
+  const offer = { type: "WEBRTC_OFFER", sdp: "v=0\r\nm=audio 9 test" };
+  host.send(offer);
+  assert.deepEqual(await guest.read("WEBRTC_OFFER"), offer);
+  guest.ws.send("{");
+  assert.equal((await guest.read("ERROR")).message, "Invalid message");
+  guest.ws.close();
+  await once(guest.ws, "close");
+  const again = await join({ id: a.id, token: session.token });
+  assert.equal((await again.read("JOINED")).id, session.id);
+  assert.equal((await again.read("ROOM_STATE")).playback.revision, 2);
+  host.send({ type: "CONTROLS", shared: true });
+  assert.equal((await again.read("ROOM_STATE")).shared, true);
+  again.send({ type: "PLAYBACK_PAUSE", revision: 2, position: 13 });
+  assert.equal((await again.read("PLAYBACK_SYNC")).playback.playing, false);
+  assert(
+    !other.inbox.some((m) =>
+      ["PLAYBACK_SYNC", "WEBRTC_OFFER"].includes(m.type),
+    ),
+  );
+  host.send({ type: "LEAVE_ROOM" });
+  assert.equal((await again.read("ROOM_STATE")).host, session.id);
+  console.log("Socket integration passed");
+} finally {
+  for (const ws of sockets) {
+    if (ws.readyState === 1) ws.send('{"type":"LEAVE_ROOM"}');
+    ws.close();
+  }
+}

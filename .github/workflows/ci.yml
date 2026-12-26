@@ -1,0 +1,26 @@
+name: SyncFrame
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: rustup update stable
+      - working-directory: backend
+        run: |
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo test --locked
+          cargo build --locked
+      - working-directory: frontend
+        run: |
+          npm ci
+          npm run lint
+          npm test
+          npm run build
+          ../backend/target/debug/syncframe &
+          for i in {1..20}; do curl -sf http://127.0.0.1:3000/health && break || sleep 1; done
+          node tests/socket.mjs
