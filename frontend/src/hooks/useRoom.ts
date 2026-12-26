@@ -214,12 +214,15 @@ export function useRoom(id: string, name: string, error: (s: string) => void) {
     return true;
   }
 
-  function leave() {
+  function leave(redirect = true) {
     send({ type: "LEAVE_ROOM" });
     sessionStorage.removeItem(id);
     sessionStorage.removeItem("room");
     call.dispose();
-    location.assign("/");
+    setRoom(undefined);
+    identify("");
+    setStatus("Connecting");
+    if (redirect) location.assign("/");
   }
 
   return {

@@ -37,7 +37,7 @@ import { cine } from "./services/sources";
 import type { Media } from "./types";
 import "./style.css";
 
-const invite =
+const initialInvite =
   location.pathname.match(/^\/room\/([a-f0-9-]{36})\/?$/i)?.[1] ?? "";
 
 function App() {
@@ -46,10 +46,12 @@ function App() {
   const [id, join] = useState(
     (diag
       ? sessionStorage.room
-      : invite && sessionStorage.getItem(invite)
-        ? invite
+      : initialInvite && sessionStorage.getItem(initialInvite)
+        ? initialInvite
         : "") || "",
   );
+  const currentInvite =
+    location.pathname.match(/^\/room\/([a-f0-9-]{36})\/?$/i)?.[1] ?? "";
   const [note, notify] = useState("");
   const s = useRoom(id, sessionStorage.displayName || "Guest", notify);
   const { room: r, call: c } = s;
@@ -229,7 +231,7 @@ function App() {
   } else if (!id && !diag) {
     content = (
       <Home
-        invite={invite}
+        invite={currentInvite}
         enter={(key, name) =>
           triggerMask(() => {
             sessionStorage.displayName = name;
@@ -468,7 +470,19 @@ function App() {
               </button>
               <button
                 className="dockLeave"
-                onClick={() => triggerMask(s.leave)}
+                onClick={() =>
+                  triggerMask(() => {
+                    s.leave(false);
+                    history.replaceState({}, "", "/");
+                    setFile(undefined);
+                    open("");
+                    setPlayerStatus("");
+                    diagnose(false);
+                    setSolo(false);
+                    setDockHovered(false);
+                    join("");
+                  })
+                }
                 title="Leave"
               >
                 <PhoneOff />

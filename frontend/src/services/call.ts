@@ -111,7 +111,10 @@ export class Call {
     this.generation.audio++;
     this.generation.video++;
     this.disconnect();
-    this.local.getTracks().forEach((t) => t.stop());
+    this.local.getTracks().forEach((t) => {
+      t.stop();
+      this.local.removeTrack(t);
+    });
   }
 }
 class Peer {
