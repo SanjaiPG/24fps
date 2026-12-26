@@ -62,11 +62,11 @@ try {
     .click();
   await guest.goto(host.url());
   await guest.getByText("Join Room").click();
-  await expect(guest.getByText("Interstellar")).toBeVisible();
+  await expect(guest.locator(".roomBarLeft strong")).toHaveText("Interstellar");
   await third.goto(host.url());
   await third.getByLabel("Display name").fill("Third");
   await third.getByText("Join Room").click();
-  await expect(third.getByText("Interstellar")).toBeVisible();
+  await expect(third.locator(".roomBarLeft strong")).toHaveText("Interstellar");
   await expect.poll(() => loads).toBe(3);
   const showDock = async (p) => {
     const v = p.viewportSize() || { width: 1280, height: 720 };

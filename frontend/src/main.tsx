@@ -203,102 +203,97 @@ function App() {
     />
   );
 
+  let content;
   if (solo && !id) {
-    return (
-      <>
-        <Solo
-          onExit={() =>
-            triggerMask(() => {
-              history.pushState({}, "", "/");
-              setSolo(false);
-            })
-          }
-          onUpgrade={(roomId, token, media, soloFile) => {
-            sessionStorage.setItem(roomId, token);
-            sessionStorage.displayName = sessionStorage.displayName || "Host";
-            pendingMedia.current = media;
-            if (soloFile) setFile(soloFile);
-            triggerMask(() => {
-              history.replaceState({}, "", "/room/" + roomId);
-              setSolo(false);
-              join(roomId);
-            });
-          }}
-        />
-        {mask}
-      </>
+    content = (
+      <Solo
+        onExit={() =>
+          triggerMask(() => {
+            history.pushState({}, "", "/");
+            setSolo(false);
+          })
+        }
+        onUpgrade={(roomId, token, media, soloFile) => {
+          sessionStorage.setItem(roomId, token);
+          sessionStorage.displayName = sessionStorage.displayName || "Host";
+          pendingMedia.current = media;
+          if (soloFile) setFile(soloFile);
+          triggerMask(() => {
+            history.replaceState({}, "", "/room/" + roomId);
+            setSolo(false);
+            join(roomId);
+          });
+        }}
+      />
     );
-  }
-
-  if (!id && !diag)
-    return (
-      <>
-        <Home
-          invite={invite}
-          enter={(key, name) => {
+  } else if (!id && !diag) {
+    content = (
+      <Home
+        invite={invite}
+        enter={(key, name) =>
+          triggerMask(() => {
             sessionStorage.displayName = name;
             history.replaceState({}, "", "/room/" + key);
             join(key);
-          }}
-          enterSolo={() =>
-            triggerMask(() => {
-              history.pushState({}, "", "/solo");
-              setSolo(true);
-            })
-          }
+          })
+        }
+        enterSolo={() =>
+          triggerMask(() => {
+            history.pushState({}, "", "/solo");
+            setSolo(true);
+          })
+        }
+      />
+    );
+  } else {
+    const host = r?.host === s.me;
+    const allowed = !!(r && (r.shared || r.host === s.me));
+    const hasMedia = !!m;
+
+    const ledClass =
+      playerStatus === "In sync"
+        ? "led sync"
+        : /Drift|Loading|Starting|Waiting/i.test(playerStatus)
+          ? "led warn"
+          : "led";
+
+    async function copyInvite() {
+      const url = location.origin + "/room/" + id;
+      try {
+        await navigator.clipboard.writeText(url);
+        notify("Invite link copied");
+      } catch {
+        window.prompt("Copy invitation", url);
+      }
+    }
+
+    function close() {
+      open("");
+      if (diag) {
+        history.replaceState({}, "", id ? "/room/" + id : "/");
+        diagnose(false);
+      }
+    }
+
+    const sliderFill = ((scale - 75) / (145 - 75)) * 100 + "%";
+
+    const toggle = (
+      <label className="row">
+        <input
+          type="checkbox"
+          checked={s.only}
+          onChange={(e) => s.stun(e.target.checked)}
         />
-        {mask}
-      </>
+        STUN only (restarts call)
+      </label>
     );
 
-  const host = r?.host === s.me;
-  const allowed = !!(r && (r.shared || r.host === s.me));
-  const hasMedia = !!m;
-
-  const ledClass =
-    playerStatus === "In sync"
-      ? "led sync"
-      : /Drift|Loading|Starting|Waiting/i.test(playerStatus)
-        ? "led warn"
-        : "led";
-
-  async function copyInvite() {
-    const url = location.origin + "/room/" + id;
-    try {
-      await navigator.clipboard.writeText(url);
-      notify("Invite link copied");
-    } catch {
-      window.prompt("Copy invitation", url);
-    }
-  }
-
-  function close() {
-    open("");
-    if (diag) {
-      history.replaceState({}, "", id ? "/room/" + id : "/");
-      diagnose(false);
-    }
-  }
-
-  const sliderFill = ((scale - 75) / (145 - 75)) * 100 + "%";
-
-  const toggle = (
-    <label className="row">
-      <input
-        type="checkbox"
-        checked={s.only}
-        onChange={(e) => s.stun(e.target.checked)}
-      />
-      STUN only (restarts call)
-    </label>
-  );
-
-  return (
-    <main
-      className={
-        "watch " + (wide ? "wide " : "") + (hasMedia ? "hasMedia" : "")
-      }
-    >
+    content = (
+      <main
+        className={
+          "watch " + (wide ? "wide " : "") + (hasMedia ? "hasMedia" : "")
+        }
+      >
       <Brand className="roomBrand" />
 
       {r ? (
@@ -471,7 +466,11 @@ function App() {
                 <Link2 />
                 <span className="btnText">Invite</span>
               </button>
-              <button className="dockLeave" onClick={s.leave} title="Leave">
+              <button
+                className="dockLeave"
+                onClick={() => triggerMask(s.leave)}
+                title="Leave"
+              >
                 <PhoneOff />
                 <span className="btnText">Leave</span>
               </button>
@@ -674,8 +673,15 @@ function App() {
           {note}
         </div>
       )}
-      {mask}
     </main>
+    );
+  }
+
+  return (
+    <>
+      {content}
+      {mask}
+    </>
   );
 }
 
