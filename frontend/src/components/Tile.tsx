@@ -1,5 +1,5 @@
 import { useRef, useEffect, useState } from "react";
-import { Volume2, GripHorizontal } from "lucide-react";
+import { Volume2, GripHorizontal, Pencil, Check } from "lucide-react";
 
 function initials(raw: string) {
   const clean = raw.trim();
@@ -17,6 +17,7 @@ export function Tile({
   label,
   tone = 0,
   online,
+  onRename,
 }: {
   stream: MediaStream;
   local?: boolean;
@@ -24,9 +25,12 @@ export function Tile({
   label?: string;
   tone?: number;
   online: boolean;
+  onRename?: (next: string) => boolean;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [height, resize] = useState<number>();
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
   function setHeight(value: number) {
     resize(Math.max(104, Math.min(innerHeight * 0.8, value)));
   }
@@ -54,6 +58,15 @@ export function Tile({
     };
   }, [stream, video, audio]);
 
+  function startEdit() {
+    setDraft(label || "");
+    setEditing(true);
+  }
+
+  function submitEdit() {
+    if (onRename?.(draft)) setEditing(false);
+  }
+
   return (
     <div className="tile" style={{ height }}>
       <div className={`tileAvatar tone${tone}`} aria-hidden="true">
@@ -76,10 +89,50 @@ export function Tile({
           Enable playback
         </button>
       )}
-      <span title={name}>
-        <i className={online ? "online" : ""} />
-        {name}
-      </span>
+      {editing ? (
+        <form
+          className="tileRenameForm"
+          onSubmit={(e) => {
+            e.preventDefault();
+            submitEdit();
+          }}
+        >
+          <input
+            autoFocus
+            aria-label="New display name"
+            value={draft}
+            maxLength={32}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setEditing(false);
+            }}
+            onBlur={() => setEditing(false)}
+          />
+          <button
+            type="submit"
+            aria-label="Save name"
+            onMouseDown={(e) => e.preventDefault()}
+          >
+            <Check size={13} />
+          </button>
+        </form>
+      ) : (
+        <span title={name}>
+          <i className={online ? "online" : ""} />
+          {name}
+        </span>
+      )}
+      {onRename && !editing && (
+        <button
+          type="button"
+          className="tileRenameBtn"
+          title="Rename"
+          aria-label="Rename"
+          onClick={startEdit}
+        >
+          <Pencil size={12} />
+        </button>
+      )}
       <button
         className="tileGrip"
         title={"Resize camera · " + name}

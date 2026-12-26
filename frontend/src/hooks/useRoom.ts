@@ -3,7 +3,9 @@ import { Call } from "../services/call";
 import { Clock } from "../utils/clock";
 import type { Room, Server, Send } from "../types";
 import type { Sync } from "../services/sync";
+
 export const api = import.meta.env.VITE_API_ORIGIN || location.origin;
+
 export function useRoom(id: string, name: string, error: (s: string) => void) {
   const [room, setRoom] = useState<Room>();
   const [me, identify] = useState("");
@@ -11,6 +13,8 @@ export function useRoom(id: string, name: string, error: (s: string) => void) {
   const [, render] = useState(0);
   const sync = useRef<Sync | null>(null);
   const ws = useRef<WebSocket | null>(null);
+  const nameRef = useRef(name);
+  const reconnectRef = useRef<((overrideName?: string) => void) | null>(null);
   const [clock] = useState(() => new Clock());
   const [send] = useState<Send>(() => (m: Parameters<Send>[0]) => {
     if (ws.current?.readyState === 1) ws.current.send(JSON.stringify(m));
@@ -20,12 +24,18 @@ export function useRoom(id: string, name: string, error: (s: string) => void) {
   );
   const [only, setOnly] = useState(localStorage.stun === "yes");
   call.only = only;
+
   function stun(value: boolean) {
     localStorage.stun = value ? "yes" : "no";
     setOnly(value);
     call.only = value;
     call.restart();
   }
+
+  useEffect(() => {
+    nameRef.current = name;
+  }, [name]);
+
   useEffect(() => {
     if (!id) return;
     let quit = false,
@@ -35,16 +45,34 @@ export function useRoom(id: string, name: string, error: (s: string) => void) {
       self = "",
       last = 0,
       restoring = false;
-    function connect() {
-      const s = (ws.current = new WebSocket(
-        api.replace(/^http/, "ws") + "/ws/" + id,
-      ));
+
+    function connect(overrideName?: string) {
+      const prev = ws.current;
+      const isRename = Boolean(overrideName && prev && prev.readyState === 1);
+      const joinName = overrideName ?? nameRef.current;
+
+      const s = new WebSocket(api.replace(/^http/, "ws") + "/ws/" + id);
+      if (!isRename) ws.current = s;
+
       s.onopen = () => {
+        if (quit) {
+          s.close();
+          return;
+        }
+        if (isRename && prev) {
+          // Detach old handlers so the socket swap does not flash Reconnecting or drop local tracks.
+          prev.onclose = null;
+          prev.onmessage = null;
+          prev.onopen = null;
+          clearInterval(heartbeat);
+          ws.current = s;
+          prev.close();
+        }
         last = Date.now();
         s.send(
           JSON.stringify({
             type: "JOIN_ROOM",
-            name,
+            name: joinName,
             token: sessionStorage.getItem(id),
           }),
         );
@@ -53,8 +81,9 @@ export function useRoom(id: string, name: string, error: (s: string) => void) {
           else send({ type: "PING", at: Date.now() });
         }, 10000);
       };
+
       s.onmessage = (e) => {
-        if (quit) return;
+        if (quit || ws.current !== s) return;
         last = Date.now();
         const m: Server = JSON.parse(e.data);
         if ("now" in m)
@@ -139,7 +168,9 @@ export function useRoom(id: string, name: string, error: (s: string) => void) {
             call.peers.get(m.peer)?.signal(m);
         }
       };
+
       s.onclose = () => {
+        if (ws.current !== s) return;
         clearInterval(heartbeat);
         if (quit) return;
 
@@ -148,20 +179,41 @@ export function useRoom(id: string, name: string, error: (s: string) => void) {
         setStatus("Reconnecting");
         clock.best = Infinity;
         retry = window.setTimeout(
-          connect,
+          () => connect(),
           Math.min(15000, 800 * 2 ** attempt++),
         );
       };
     }
+
+    reconnectRef.current = connect;
     connect();
     return () => {
       quit = true;
+      reconnectRef.current = null;
       clearTimeout(retry);
       clearInterval(heartbeat);
       ws.current?.close();
       call.dispose();
     };
-  }, [id, name, call, clock, error, send, sync]);
+  }, [id, call, clock, error, send, sync]);
+
+  function rename(next: string) {
+    const clean = next.trim();
+    if (!clean) {
+      error("Name cannot be empty.");
+      return false;
+    }
+    if (clean.length > 32 || /\p{Cc}/u.test(clean)) {
+      error("Use up to 32 visible characters.");
+      return false;
+    }
+    if (clean === nameRef.current) return true;
+    nameRef.current = clean;
+    sessionStorage.displayName = clean;
+    if (ws.current?.readyState === 1) reconnectRef.current?.(clean);
+    return true;
+  }
+
   function leave() {
     send({ type: "LEAVE_ROOM" });
     sessionStorage.removeItem(id);
@@ -169,5 +221,18 @@ export function useRoom(id: string, name: string, error: (s: string) => void) {
     call.dispose();
     location.assign("/");
   }
-  return { room, me, status, send, call, clock, sync, leave, only, stun };
+
+  return {
+    room,
+    me,
+    status,
+    send,
+    call,
+    clock,
+    sync,
+    leave,
+    rename,
+    only,
+    stun,
+  };
 }

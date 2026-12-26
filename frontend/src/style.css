@@ -228,8 +228,8 @@ input[type="checkbox"]:disabled {
 }
 
 svg.lucide {
-  width: 17px;
-  height: 17px;
+  width: 16px;
+  height: 16px;
   stroke-width: 1.8;
   flex: none;
 }
@@ -278,7 +278,7 @@ svg.lucide {
   height: 34px;
   display: block;
   border-radius: 9px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
   transition: transform 0.16s ease;
 }
 
@@ -318,7 +318,6 @@ svg.lucide {
   pointer-events: none;
 }
 
-/* Minimal floating corner logo (zero header bar) */
 .floatingLogo {
   position: fixed;
   top: 22px;
@@ -326,46 +325,32 @@ svg.lucide {
   z-index: 10;
 }
 
-/* Tiny quiet floating status + diagnostics dot (no bar) */
+/* Single merged clickable Connected/Diagnostics pill */
 .floatingStatus {
   position: fixed;
   top: 22px;
   right: 26px;
   z-index: 10;
-  display: flex;
-  align-items: center;
-  gap: 8px;
 }
 
 .statusPill {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   height: 32px;
-  padding: 0 12px;
+  padding: 0 13px;
   border-radius: 999px;
-  background: rgba(14, 14, 16, 0.58);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(14, 14, 16, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.11);
   backdrop-filter: blur(14px);
   font-size: 12px;
   color: var(--ink-dim);
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
 }
 
-.iconCircle {
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: rgba(14, 14, 16, 0.58);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(14px);
-  color: var(--ink-dim);
-}
-
-.iconCircle:hover {
+.statusPill:hover {
   background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.22);
   color: var(--ink);
 }
 
@@ -399,7 +384,7 @@ svg.lucide {
   font-weight: 400;
 }
 
-/* Perforated Admission Ticket (Kept & Simplified) */
+/* Perforated Admission Ticket */
 .ticketWrap {
   max-width: 500px;
   filter: drop-shadow(0 24px 50px rgba(0, 0, 0, 0.55));
@@ -416,7 +401,7 @@ svg.lucide {
 }
 
 .ticketMain {
-  padding: 18px 20px 18px;
+  padding: 18px 20px;
   display: flex;
   flex-direction: column;
   gap: 11px;
@@ -568,7 +553,31 @@ svg.lucide {
   pointer-events: none;
 }
 
-/* Clean full-width bottom film strip (no "NOW READY" label) */
+/* Subtle GitHub credits tucked above the marquee */
+.homeCredits {
+  position: fixed;
+  right: 26px;
+  bottom: 58px;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: rgba(245, 243, 239, 0.5);
+}
+
+.homeCredits a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: color 0.15s ease;
+}
+
+.homeCredits a:hover {
+  color: var(--ink);
+}
+
+/* Clean full-width bottom film strip */
 .marqueeBar {
   height: 44px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
@@ -623,7 +632,7 @@ svg.lucide {
 }
 
 /* ===================================================
-   WATCH ROOM — Zero Top Bar, HUGE Movie Screen, Floating Meet/Mac Dock
+   WATCH ROOM — Minimal Padding, Full-Height Video, Unified Bottom Bar
    =================================================== */
 .watch {
   position: relative;
@@ -631,20 +640,22 @@ svg.lucide {
   width: 100%;
   overflow: hidden;
   background: var(--bg);
-  padding: 12px 12px 86px;
+  padding: 10px 10px 10px;
   display: flex;
   flex-direction: column;
+  gap: 8px;
 }
 
 .watch.wide {
-  padding: 8px 8px 80px;
+  padding: 6px 6px 8px;
+  gap: 6px;
 }
 
 .stage {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 12px var(--rail);
+  grid-template-columns: minmax(0, 1fr) 10px var(--rail);
   align-items: stretch;
 }
 
@@ -670,20 +681,40 @@ svg.lucide {
   display: grid;
   place-items: center;
   background: #050506;
-  border-radius: 16px;
+  border-radius: 14px;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
 }
 
+/* Minimal ambient cinema curtain/light backdrop (replaces projector lens photo) */
 .poster::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(90deg, rgba(8, 8, 10, 0.88) 0%, rgba(8, 8, 10, 0.5) 45%, rgba(8, 8, 10, 0.1) 100%),
-    url("/booth-stage.jpg") right center / cover no-repeat;
+    radial-gradient(ellipse 68% 76% at 88% 48%, rgba(224, 96, 48, 0.16) 0%, rgba(120, 42, 32, 0.08) 38%, transparent 72%),
+    radial-gradient(ellipse 52% 46% at 22% 88%, rgba(245, 200, 140, 0.06) 0%, transparent 64%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0) 0px,
+      rgba(255, 255, 255, 0) 36px,
+      rgba(255, 255, 255, 0.018) 54px,
+      rgba(0, 0, 0, 0.08) 76px
+    ),
+    linear-gradient(135deg, #0b0b0e 0%, #111013 55%, #171212 100%);
+  mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.5) 0%, #000 55%, #000 100%);
+  -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.5) 0%, #000 55%, #000 100%);
+}
+
+.poster::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgba(11, 11, 13, 0.25) 0%, transparent 40%, rgba(11, 11, 13, 0.45) 100%);
+  pointer-events: none;
 }
 
 .deck,
@@ -703,18 +734,17 @@ svg.lucide {
   pointer-events: none;
 }
 
-/* Tiny unified brand mark floating cleanly in top-left of screen when empty, or quiet on hover */
 .roomBrand {
   position: fixed;
-  top: 22px;
-  left: 24px;
+  top: 20px;
+  left: 20px;
   z-index: 12;
   opacity: 0.92;
   transition: opacity 0.2s ease;
 }
 
 .watch.hasMedia .roomBrand {
-  opacity: 0.35;
+  opacity: 0.32;
 }
 
 .watch.hasMedia .roomBrand:hover {
@@ -723,14 +753,14 @@ svg.lucide {
 
 .empty {
   justify-self: start;
-  margin: 0 6%;
-  max-width: 440px;
+  margin: 0 7%;
+  max-width: 460px;
   position: relative;
   z-index: 2;
 }
 
 .empty h2 {
-  font-size: clamp(34px, 4.2vw, 56px);
+  font-size: clamp(36px, 4.4vw, 60px);
   font-weight: 700;
   line-height: 1.02;
   letter-spacing: -0.035em;
@@ -779,63 +809,12 @@ svg.lucide {
   font-size: 15px;
 }
 
-/* Slim floating playback bar tucked neatly below screen */
-.details {
-  order: 3;
-  flex: none;
-  min-height: 36px;
-  padding: 8px 6px 0;
-  color: var(--muted);
-  gap: 10px;
-}
-
-.details > svg {
-  color: var(--ink-dim);
-  width: 15px;
-  height: 15px;
-}
-
-.details strong {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--ink);
-  max-width: 45%;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  overflow: hidden;
-}
-
-.syncBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--ink-dim);
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--line-soft);
-}
-
-.details button {
-  padding: 5px 11px;
-  border-radius: 999px;
-  font-size: 12px;
-  color: var(--ink);
-  background: rgba(255, 255, 255, 0.06);
-  border-color: var(--line-soft);
-}
-
-.details button:hover {
-  background: rgba(255, 255, 255, 0.14);
-}
-
-/* Minimal Resize Dividers */
+/* Subtle resize dividers */
 .divider {
   padding: 0;
   border: none;
   background: transparent;
-  color: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.16);
   touch-action: none;
   border-radius: 999px;
 }
@@ -846,23 +825,32 @@ svg.lucide {
 }
 
 .divider.bottom {
-  height: 10px;
+  position: absolute;
+  left: 50%;
+  bottom: -4px;
+  transform: translateX(-50%);
+  width: 64px;
+  height: 8px;
   cursor: row-resize;
-  order: 2;
-  opacity: 0.35;
+  opacity: 0;
+  z-index: 4;
+  transition: opacity 0.16s ease;
+}
+
+.cinema:hover .divider.bottom,
+.divider.bottom:focus-visible {
+  opacity: 0.7;
 }
 
 .divider:hover {
-  color: rgba(255, 255, 255, 0.7);
-  background: rgba(255, 255, 255, 0.05);
-  opacity: 1;
+  color: rgba(255, 255, 255, 0.85);
 }
 
 .stage:has(.divider:active) iframe {
   pointer-events: none;
 }
 
-/* Clean Google Meet Style Camera Column (zero heavy borders) */
+/* Clean Google Meet Style Camera Rail */
 aside.balcony {
   min-width: 0;
   min-height: 0;
@@ -968,10 +956,72 @@ aside.balcony {
   font-size: 11.5px;
   font-weight: 500;
   color: #fff;
-  max-width: calc(100% - 42px);
+  max-width: calc(100% - 46px);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.tileRenameBtn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(11, 11, 13, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--ink-dim);
+  opacity: 0;
+  transition: opacity 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.tile:hover .tileRenameBtn,
+.tileRenameBtn:focus-visible {
+  opacity: 1;
+}
+
+.tileRenameBtn:hover {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+
+.tileRenameForm {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
+  background: rgba(11, 11, 13, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  padding: 2px 3px 2px 10px;
+  z-index: 3;
+}
+
+.tileRenameForm input {
+  height: 26px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-size: 12px;
+  color: #fff;
+  outline: none;
+}
+
+.tileRenameForm button {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--red);
+  border: none;
+  color: #fff;
+  flex: none;
 }
 
 .tileGrip {
@@ -997,7 +1047,7 @@ aside.balcony {
 .inviteTile {
   border: 1px dashed rgba(255, 255, 255, 0.16);
   background: rgba(255, 255, 255, 0.025);
-  min-height: 56px;
+  min-height: 54px;
   color: var(--ink-dim);
   font-size: 13px;
   border-radius: 14px;
@@ -1010,7 +1060,7 @@ aside.balcony {
 }
 
 .layout1 {
-  grid-template-columns: var(--rail) 12px minmax(0, 1fr);
+  grid-template-columns: var(--rail) 10px minmax(0, 1fr);
 }
 .layout1 aside.balcony { order: -2; }
 .layout1 .side { order: -1; }
@@ -1024,32 +1074,97 @@ aside.balcony {
 }
 
 /* ===================================================
-   FLOATING MACOS / GOOGLE MEET DOCK
+   UNIFIED SINGLE BOTTOM BAR — Google Meet Layout (No Wasted Gap)
    =================================================== */
-.dock {
-  position: fixed;
-  bottom: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 25;
+.roomBar {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 2px;
+}
+
+.roomBarLeft {
   display: flex;
   align-items: center;
-  gap: 0.45em;
-  padding: 0.48em 0.58em;
+  gap: 7px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.mediaIcon {
+  color: var(--muted);
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+.roomBarLeft strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 160px;
+}
+
+.syncBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--ink-dim);
+  padding: 4px 9px;
   border-radius: 999px;
-  background: rgba(20, 20, 24, 0.78);
-  border: 1px solid rgba(255, 255, 255, 0.13);
-  backdrop-filter: blur(26px) saturate(165%);
-  -webkit-backdrop-filter: blur(26px) saturate(165%);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--line-soft);
+  white-space: nowrap;
+}
+
+.barBtn {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.06);
+  border-color: var(--line-soft);
+  gap: 5px;
+}
+
+.barBtn svg.lucide {
+  width: 13px;
+  height: 13px;
+}
+
+.barBtn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+/* Floating macOS / Google Meet Pill Dock */
+.dock {
+  justify-self: center;
+  display: flex;
+  align-items: center;
+  gap: 0.42em;
+  padding: 0.4em 0.5em;
+  border-radius: 999px;
+  background: rgba(20, 20, 24, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
   box-shadow:
-    0 18px 48px rgba(0, 0, 0, 0.58),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    0 10px 30px rgba(0, 0, 0, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .dock button {
-  height: 2.85em;
-  min-width: 2.85em;
-  padding: 0 0.78em;
+  height: 2.65em;
+  min-width: 2.65em;
+  padding: 0 0.72em;
   border-radius: 999px;
   border: 1px solid transparent;
   background: rgba(255, 255, 255, 0.08);
@@ -1064,7 +1179,7 @@ aside.balcony {
 .dock button:hover {
   background: rgba(255, 255, 255, 0.18);
   border-color: transparent;
-  transform: translateY(-4px) scale(1.08);
+  transform: translateY(-3px) scale(1.07);
 }
 
 .dock button:active {
@@ -1081,19 +1196,19 @@ aside.balcony {
 }
 
 .dock button.dockInvite {
-  padding: 0 1.05em;
-  font-size: 0.86em;
+  padding: 0 1em;
+  font-size: 0.85em;
   font-weight: 500;
-  gap: 0.45em;
+  gap: 0.4em;
 }
 
 .dock button.dockLeave {
   background: var(--red);
   color: #fff;
-  padding: 0 1.15em;
-  font-size: 0.86em;
+  padding: 0 1.1em;
+  font-size: 0.85em;
   font-weight: 600;
-  gap: 0.45em;
+  gap: 0.4em;
 }
 
 .dock button.dockLeave:hover {
@@ -1101,15 +1216,15 @@ aside.balcony {
 }
 
 .dock svg.lucide {
-  width: 1.18em;
-  height: 1.18em;
+  width: 1.15em;
+  height: 1.15em;
 }
 
 .dockStatusDot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  margin: 0 0.35em;
+  margin: 0 0.3em;
   flex: none;
   background: rgba(255, 255, 255, 0.32);
 }
@@ -1121,9 +1236,34 @@ aside.balcony {
 
 .separator {
   width: 1px;
-  height: 1.55em;
+  height: 1.45em;
   background: rgba(255, 255, 255, 0.14);
-  margin: 0 0.15em;
+  margin: 0 0.12em;
+}
+
+.roomBarRight {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.repoLink {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  border: 1px solid var(--line-soft);
+  background: rgba(255, 255, 255, 0.04);
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.repoLink:hover {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.1);
+  border-color: var(--line);
 }
 
 /* ===================================================
@@ -1183,6 +1323,12 @@ label {
   gap: 7px;
 }
 
+.renameForm button {
+  height: 39px;
+  flex: none;
+  padding: 0 16px;
+}
+
 label {
   font-size: 13px;
   font-weight: 500;
@@ -1206,6 +1352,26 @@ label.row {
   background: rgba(255, 255, 255, 0.035);
   border: 1px solid var(--line-soft);
   border-radius: 14px;
+}
+
+.settingsLinks {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 2px 4px 0;
+}
+
+.settingsLinks a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: color 0.15s ease;
+}
+
+.settingsLinks a:hover {
+  color: var(--ink);
 }
 
 .tabs {
@@ -1407,11 +1573,29 @@ dd.bad { color: #f87171; }
 /* ===================================================
    RESPONSIVE
    =================================================== */
+@media (max-width: 1180px) {
+  .roomBar {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 8px;
+  }
+
+  .roomBarLeft {
+    justify-content: center;
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+
+  .roomBarRight {
+    display: none;
+  }
+}
+
 @media (max-width: 960px) {
   .watch {
     height: auto;
     min-height: 100dvh;
-    padding: 10px 10px 92px;
+    padding: 10px 10px 14px;
   }
 
   .stage,
@@ -1420,7 +1604,8 @@ dd.bad { color: #f87171; }
     align-items: start;
   }
 
-  .side.divider {
+  .side.divider,
+  .divider.bottom {
     display: none;
   }
 
@@ -1442,6 +1627,10 @@ dd.bad { color: #f87171; }
 
   .layout1 aside.balcony {
     margin: 0 0 12px;
+  }
+
+  .roomBar {
+    margin-top: auto;
   }
 }
 
@@ -1465,7 +1654,7 @@ dd.bad { color: #f87171; }
     right: 16px;
   }
 
-  .statusPill {
+  .homeCredits {
     display: none;
   }
 
@@ -1517,12 +1706,6 @@ dd.bad { color: #f87171; }
     border-radius: 14px;
   }
 
-  .poster::before {
-    background:
-      linear-gradient(90deg, rgba(8, 8, 10, 0.92) 0%, rgba(8, 8, 10, 0.68) 60%, rgba(8, 8, 10, 0.25) 100%),
-      url("/booth-stage.jpg") 85% center / cover no-repeat;
-  }
-
   .empty {
     margin: 0 5%;
     max-width: 90%;
@@ -1549,10 +1732,6 @@ dd.bad { color: #f87171; }
     gap: 5px;
   }
 
-  .details strong {
-    max-width: 66%;
-  }
-
   .tile {
     min-height: 112px;
   }
@@ -1565,17 +1744,16 @@ dd.bad { color: #f87171; }
   }
 
   .dock {
-    bottom: 12px;
     max-width: calc(100vw - 16px);
-    padding: 0.38em 0.44em;
-    gap: 0.28em;
+    padding: 0.36em 0.42em;
+    gap: 0.26em;
     overflow-x: auto;
   }
 
   .dock button {
-    height: 2.6em;
-    min-width: 2.6em;
-    padding: 0 0.6em;
+    height: 2.55em;
+    min-width: 2.55em;
+    padding: 0 0.56em;
   }
 
   .dock button.dockInvite .btnText,
@@ -1585,7 +1763,7 @@ dd.bad { color: #f87171; }
 
   .dock button.dockInvite,
   .dock button.dockLeave {
-    padding: 0 0.7em;
+    padding: 0 0.66em;
   }
 
   .dock .separator,

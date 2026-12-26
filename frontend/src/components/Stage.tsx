@@ -19,6 +19,7 @@ export function Stage({
   invite,
   file,
   setFile,
+  onStatus,
 }: {
   s: Session;
   layout: number;
@@ -27,12 +28,15 @@ export function Stage({
   invite: () => void;
   file?: File;
   setFile: (f: File) => void;
+  onStatus: (status: string) => void;
 }) {
   const stage = useRef<HTMLDivElement>(null);
   const [width, size] = useState(Number(localStorage.rail) || 24);
   const [height, tall] = useState(Number(localStorage.screenHeight) || 0);
   const [reset, key] = useState(0);
   const r = s.room!,
+    mePerson = r.participants.find((p) => p.id === s.me),
+    myName = mePerson?.name || sessionStorage.displayName || "You",
     people = r.participants.filter((p) => p.id !== s.me),
     onlineCount = r.participants.filter((p) => p.online).length;
 
@@ -62,6 +66,7 @@ export function Stage({
           quality={quality}
           file={file}
           setFile={setFile}
+          onStatus={onStatus}
         />
         <button
           title="Resize screen height"
@@ -136,15 +141,14 @@ export function Stage({
             stream={s.call.local}
             local
             tone={0}
-            label={sessionStorage.displayName || "You"}
+            label={myName}
             name={
-              (sessionStorage.displayName || "You") +
+              myName +
               " · You" +
-              (r.host === s.me && sessionStorage.displayName !== "Host"
-                ? " · Host"
-                : "")
+              (r.host === s.me && myName !== "Host" ? " · Host" : "")
             }
             online={s.status === "Connected"}
+            onRename={s.rename}
           />
           {people.map((person, idx) => {
             const peer = s.call.peers.get(person.id);

@@ -13,13 +13,25 @@ import {
   PhoneOff,
   X,
   Activity,
+  Film,
+  Plus,
+  Play,
+  Pause,
+  RefreshCw,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { useRoom } from "./hooks/useRoom";
-import { Home, Brand } from "./pages/Home";
+import {
+  Home,
+  Brand,
+  GitHubIcon,
+  GITHUB_PROFILE,
+  GITHUB_REPO,
+} from "./pages/Home";
 import { Diagnostics } from "./pages/Diagnostics";
 import { Picker } from "./components/Movie";
 import { Stage } from "./components/Stage";
+import { cine } from "./services/sources";
 import "./style.css";
 
 const invite =
@@ -46,8 +58,21 @@ function App() {
   const [selected, select] = useState({ audio: "", video: "" });
   const [quality, setQuality] = useState("720p"),
     [height, resize] = useState(360);
+  const [playerStatus, setPlayerStatus] = useState("");
+  const [nameDraft, setNameDraft] = useState(
+    sessionStorage.displayName || "Guest",
+  );
   const audio = !!c.local.getAudioTracks().length,
     video = !!c.local.getVideoTracks().length;
+
+  const myName =
+    r?.participants.find((p) => p.id === s.me)?.name ||
+    sessionStorage.displayName ||
+    "Guest";
+
+  useEffect(() => {
+    if (modal === "settings") setNameDraft(myName);
+  }, [modal, myName]);
 
   useEffect(() => {
     if (note) {
@@ -100,6 +125,17 @@ function App() {
     );
 
   const host = r?.host === s.me;
+  const p = r?.playback;
+  const m = p?.media ?? null;
+  const allowed = !!(r && (r.shared || r.host === s.me));
+  const hasMedia = !!m;
+
+  const ledClass =
+    playerStatus === "In sync"
+      ? "led sync"
+      : /Drift|Loading|Starting|Waiting/i.test(playerStatus)
+        ? "led warn"
+        : "led";
 
   async function copyInvite() {
     const url = location.origin + "/room/" + id;
@@ -120,7 +156,6 @@ function App() {
   }
 
   const sliderFill = ((scale - 75) / (145 - 75)) * 100 + "%";
-  const hasMedia = !!r?.playback.media;
 
   const toggle = (
     <label className="row">
@@ -150,6 +185,7 @@ function App() {
           invite={copyInvite}
           file={file}
           setFile={setFile}
+          onStatus={setPlayerStatus}
         />
       ) : (
         id && (
@@ -158,67 +194,150 @@ function App() {
       )}
 
       {id && (
-        <nav
-          className="dock"
-          aria-label="Room controls"
-          style={{ fontSize: scale / 100 + "rem" }}
-        >
-          <span
-            className={
-              "dockStatusDot " + (s.status === "Connected" ? "online" : "")
-            }
-            title={s.status}
-          />
-          <button
-            title={audio ? "Mute" : "Enable microphone"}
-            aria-pressed={audio}
-            onClick={() => device("audio", !audio)}
+        <div className="roomBar">
+          <div className="roomBarLeft">
+            {m && (
+              <>
+                <Film className="mediaIcon" />
+                <strong
+                  title={
+                    (m.title || m.kind.toUpperCase() + " #" + m.id) +
+                    (m.kind === "tv" ? " · S" + m.season : "") +
+                    (["tv", "anime"].includes(m.kind) ? " E" + m.episode : "")
+                  }
+                >
+                  {(m.title || m.kind.toUpperCase() + " #" + m.id) +
+                    (m.kind === "tv" ? " · S" + m.season : "") +
+                    (["tv", "anime"].includes(m.kind) ? " E" + m.episode : "")}
+                </strong>
+                {allowed && (
+                  <button
+                    className="barBtn"
+                    onClick={() => open("Search")}
+                  >
+                    <Plus />
+                    Change
+                  </button>
+                )}
+                {playerStatus && p && (
+                  <>
+                    <small className="syncBadge" role="status">
+                      <i className={ledClass} />
+                      {playerStatus}
+                    </small>
+                    {allowed && (
+                      <button
+                        className="barBtn"
+                        aria-label={p.playing ? "Pause" : "Play"}
+                        onClick={() =>
+                          s.send({
+                            type: p.playing ? "PLAYBACK_PAUSE" : "PLAYBACK_PLAY",
+                            position: s.clock.expected(p),
+                            revision: p.revision,
+                          })
+                        }
+                      >
+                        {p.playing ? <Pause /> : <Play />}
+                      </button>
+                    )}
+                    <button
+                      className="barBtn"
+                      title="Align with room"
+                      onClick={() => s.send({ type: "PLAYBACK_SYNC" })}
+                    >
+                      <RefreshCw />
+                      Resync
+                    </button>
+                    {cine(m) && (
+                      <button
+                        className="barBtn"
+                        title="Reload CineLite at the room time"
+                        onClick={() => s.sync.current?.jump()}
+                      >
+                        Jump ↗
+                      </button>
+                    )}
+                  </>
+                )}
+              </>
+            )}
+          </div>
+
+          <nav
+            className="dock"
+            aria-label="Room controls"
+            style={{ fontSize: scale / 100 + "rem" }}
           >
-            {audio ? <Mic /> : <MicOff />}
-          </button>
-          <button
-            title={video ? "Camera off" : "Camera on"}
-            aria-pressed={video}
-            onClick={() => device("video", !video)}
-          >
-            {video ? <Video /> : <VideoOff />}
-          </button>
-          <span className="separator" />
-          <button
-            title="Move cameras"
-            onClick={() => move(layout === 1 ? 0 : 1)}
-          >
-            <Columns2 />
-          </button>
-          <button
-            title="Collapse or expand cameras"
-            onClick={() => move(layout === 2 ? 0 : 2)}
-          >
-            <PanelRightClose />
-          </button>
-          <button
-            title="Theatre mode"
-            aria-pressed={wide}
-            onClick={() => {
-              theatre(!wide);
-              move(0);
-            }}
-          >
-            <Maximize />
-          </button>
-          <button title="Settings" onClick={() => open("settings")}>
-            <Settings />
-          </button>
-          <span className="separator" />
-          <button className="dockInvite" onClick={copyInvite} title="Invite">
-            <Link2 />
-            <span className="btnText">Invite</span>
-          </button>
-          <button className="dockLeave" onClick={s.leave} title="Leave">
-            <PhoneOff />
-            <span className="btnText">Leave</span>
-          </button>
-        </nav>
+            <span
+              className={
+                "dockStatusDot " + (s.status === "Connected" ? "online" : "")
+              }
+              title={s.status}
+            />
+            <button
+              title={audio ? "Mute" : "Enable microphone"}
+              aria-pressed={audio}
+              onClick={() => device("audio", !audio)}
+            >
+              {audio ? <Mic /> : <MicOff />}
+            </button>
+            <button
+              title={video ? "Camera off" : "Camera on"}
+              aria-pressed={video}
+              onClick={() => device("video", !video)}
+            >
+              {video ? <Video /> : <VideoOff />}
+            </button>
+            <span className="separator" />
+            <button
+              title="Move cameras"
+              onClick={() => move(layout === 1 ? 0 : 1)}
+            >
+              <Columns2 />
+            </button>
+            <button
+              title="Collapse or expand cameras"
+              onClick={() => move(layout === 2 ? 0 : 2)}
+            >
+              <PanelRightClose />
+            </button>
+            <button
+              title="Theatre mode"
+              aria-pressed={wide}
+              onClick={() => {
+                theatre(!wide);
+                move(0);
+              }}
+            >
+              <Maximize />
+            </button>
+            <button title="Settings" onClick={() => open("settings")}>
+              <Settings />
+            </button>
+            <span className="separator" />
+            <button className="dockInvite" onClick={copyInvite} title="Invite">
+              <Link2 />
+              <span className="btnText">Invite</span>
+            </button>
+            <button className="dockLeave" onClick={s.leave} title="Leave">
+              <PhoneOff />
+              <span className="btnText">Leave</span>
+            </button>
+          </nav>
+
+          <div className="roomBarRight">
+            <a
+              className="repoLink"
+              href={GITHUB_REPO}
+              target="_blank"
+              rel="noreferrer"
+              title="SanjaiPG/us on GitHub"
+              aria-label="GitHub repository"
+            >
+              <GitHubIcon size={16} />
+            </a>
+          </div>
+        </div>
       )}
 
       {(modal || diag) && (
@@ -253,6 +372,29 @@ function App() {
             ) : (
               <>
                 <h2>Settings</h2>
+                <div className="settingGroup">
+                  <form
+                    className="renameForm"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (s.rename(nameDraft)) notify("Display name updated");
+                    }}
+                  >
+                    <label>
+                      Display name
+                      <div className="row">
+                        <input
+                          value={nameDraft}
+                          maxLength={32}
+                          onChange={(e) => setNameDraft(e.target.value)}
+                          placeholder="Your display name"
+                        />
+                        <button type="submit">Save</button>
+                      </div>
+                    </label>
+                  </form>
+                </div>
+
                 <div className="settingGroup">
                   <label>
                     Dock size · {scale}%
@@ -358,6 +500,16 @@ function App() {
                   <Activity />
                   Connection diagnostics
                 </button>
+
+                <div className="settingsLinks">
+                  <a href={GITHUB_PROFILE} target="_blank" rel="noreferrer">
+                    GitHub · SanjaiPG
+                  </a>
+                  <a href={GITHUB_REPO} target="_blank" rel="noreferrer">
+                    <GitHubIcon size={13} />
+                    SanjaiPG/us
+                  </a>
+                </div>
               </>
             )}
           </motion.div>

@@ -1,19 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  RefreshCw,
-  Plus,
-  Play,
-  Pause,
   Search,
   Link2,
   FolderOpen,
   ArrowRight,
-  Film,
   Upload,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { Sync } from "../services/sync";
-import { Deck, parseLink, cine } from "../services/sources";
+import { Deck, parseLink } from "../services/sources";
 import {
   search,
   selection,
@@ -33,12 +28,14 @@ export function Movie({
   quality,
   file,
   setFile,
+  onStatus,
 }: {
   session: Session;
   choose: (m: Mode) => void;
   quality: string;
   file?: File;
   setFile: (f: File) => void;
+  onStatus: (status: string) => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const [status, set] = useState("Waiting"),
@@ -50,6 +47,10 @@ export function Movie({
   const external =
     m && ["video", "hls", "dash"].includes(m.kind) && m.source !== trusted;
   const local = m?.kind === "local" && file?.name !== m.title;
+
+  useEffect(() => {
+    onStatus(external || local ? "" : status);
+  }, [status, external, local, onStatus]);
 
   useEffect(() => {
     const sync = s.sync.current!;
@@ -83,13 +84,6 @@ export function Movie({
     sync.quality = quality;
     if (sync.p !== p) sync.apply(p);
   }, [s.sync, allowed, r.host, s.me, quality, p, file, external, local]);
-
-  const ledClass =
-    status === "In sync"
-      ? "led sync"
-      : /Drift|Loading|Starting|Waiting/i.test(status)
-        ? "led warn"
-        : "led";
 
   return (
     <section className="movie">
@@ -153,61 +147,6 @@ export function Movie({
           </label>
         )}
       </div>
-
-      {m && (
-        <div className="row wrap details">
-          <Film />
-          <strong>
-            {(m.title || m.kind.toUpperCase() + " #" + m.id) +
-              (m.kind === "tv" ? " · S" + m.season : "") +
-              (["tv", "anime"].includes(m.kind) ? " E" + m.episode : "")}
-          </strong>
-          {allowed && (
-            <button onClick={() => choose("Search")}>
-              <Plus />
-              Change
-            </button>
-          )}
-          <span className="grow" />
-          {!external && !local && (
-            <>
-              <small className="syncBadge" role="status">
-                <i className={ledClass} />
-                {status}
-              </small>
-              {allowed && (
-                <button
-                  aria-label={p.playing ? "Pause" : "Play"}
-                  onClick={() =>
-                    s.send({
-                      type: p.playing ? "PLAYBACK_PAUSE" : "PLAYBACK_PLAY",
-                      position: s.clock.expected(p),
-                      revision: p.revision,
-                    })
-                  }
-                >
-                  {p.playing ? <Pause /> : <Play />}
-                </button>
-              )}
-              <button
-                title="Align with room"
-                onClick={() => s.send({ type: "PLAYBACK_SYNC" })}
-              >
-                <RefreshCw />
-                Resync
-              </button>
-              {cine(m) && (
-                <button
-                  title="Reload CineLite at the room time"
-                  onClick={() => s.sync.current?.jump()}
-                >
-                  Jump ↗
-                </button>
-              )}
-            </>
-          )}
-        </div>
-      )}
     </section>
   );
 }
