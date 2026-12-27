@@ -402,8 +402,9 @@ function App() {
                       )}
                       <button
                         className="barBtn"
-                        title="Align with room"
-                        onClick={() => s.send({ type: "PLAYBACK_SYNC" })}
+                        title={host?"Align everyone with your playback":"Align with room"}
+                        disabled={s.status!=="Connected"}
+                        onClick={() => s.sync.current?.requestSync()}
                       >
                         <RefreshCw />
                         Resync

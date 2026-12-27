@@ -35,6 +35,7 @@ export type Signal =
   | { type: "CALL_READY" };
 export type Control = "PLAYBACK_PLAY" | "PLAYBACK_PAUSE" | "PLAYBACK_PROGRESS";
 export type Client =
+  | {type:"RENAME";name:string}
   | (Signal & { peer: string })
   | { type: Control; position: number; revision: number }
   | { type: "MEDIA_CHANGED"; media: Media; revision: number }

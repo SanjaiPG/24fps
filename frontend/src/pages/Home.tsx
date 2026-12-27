@@ -70,13 +70,17 @@ export function Home({
   const showCode = joining && !solo;
 
   useEffect(() => {
-    if (!showCode) return;
+    if (!showCode || invite) return;
+    const priorFocus = document.activeElement;
     const t = window.setTimeout(
-      () => codeRef.current?.focus({ preventScroll: true }),
+      () => {
+        if (document.activeElement === priorFocus)
+          codeRef.current?.focus({ preventScroll: true });
+      },
       230,
     );
     return () => clearTimeout(t);
-  }, [showCode]);
+  }, [showCode, invite]);
 
   useEffect(() => {
     const test = () =>

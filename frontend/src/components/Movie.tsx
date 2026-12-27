@@ -1,3 +1,4 @@
+import { useTitleSearch } from "../hooks/useTitleSearch";
 import { useEffect, useRef, useState } from "react";
 import {
   Search,
@@ -9,13 +10,7 @@ import {
 import { motion } from "framer-motion";
 import { Sync } from "../services/sync";
 import { Deck, parseLink } from "../services/sources";
-import {
-  search,
-  selection,
-  suggestions,
-  type Category,
-  type Result,
-} from "../services/search";
+import { selection, type Category } from "../services/search";
 import type { useRoom } from "../hooks/useRoom";
 import type { Media } from "../types";
 
@@ -165,45 +160,10 @@ export function Picker({
   const [mode, tab] = useState(initial),
     [kind, category] = useState<Category>("movie"),
     [q, type] = useState(""),
-    [link, paste] = useState(""),
-    [picked, pick] = useState<Result>(),
-    [results, list] = useState<Result[]>([]),
-    [note, warn] = useState("");
+    [link, paste] = useState("");
   const [season, setSeason] = useState(1),
     [episode, setEpisode] = useState(1);
-  const term = q.trim();
-
-  useEffect(() => {
-    warn("");
-    list([]);
-    pick(undefined);
-    if (term.length < 2 || mode !== "Search") return;
-    const controller = new AbortController();
-    const timer = setTimeout(async () => {
-      warn("Searching Wikidata…");
-      try {
-        const found = await search(kind, term, controller.signal);
-        if (!controller.signal.aborted) {
-          list(found);
-          warn("");
-        }
-      } catch {
-        if (!controller.signal.aborted)
-          warn("Online search failed. Showing local matches.");
-      }
-    }, 400);
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [term, kind, mode]);
-
-  const matches = [
-    ...new Map(
-      [...suggestions(kind, term), ...results].map((x) => [x.id, x]),
-    ).values(),
-  ].slice(0, 12);
-
+  const {term,picked,setPicked:pick,matches,note,setNote:warn}=useTitleSearch(mode,kind,q)
   function load(media: Media) {
     s.send({
       type: "MEDIA_CHANGED",

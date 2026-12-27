@@ -62,6 +62,14 @@ try {
   assert.deepEqual((await guest.read("PLAYBACK_SYNC")).playback.media, media);
   host.send({ type: "PLAYBACK_PLAY", revision: 1, position: 12 });
   assert.equal((await guest.read("PLAYBACK_SYNC")).playback.playing, true);
+  await host.read("PLAYBACK_SYNC");
+  await host.read("PLAYBACK_SYNC");
+  guest.send({ type: "PLAYBACK_SYNC" });
+  assert.equal((await guest.read("PLAYBACK_SYNC")).actor, null);
+  assert(!host.inbox.some((x) => x.type === "PLAYBACK_SYNC"));
+  host.send({ type: "PLAYBACK_SYNC" });
+  assert.equal((await guest.read("PLAYBACK_SYNC")).playback.revision, 2);
+  assert.equal((await host.read("PLAYBACK_SYNC")).actor, null);
   const offer = { type: "WEBRTC_OFFER", sdp: "v=0\r\nm=audio 9 test" };
   host.send({ ...offer, peer: session.id });
   assert.deepEqual(await guest.read("WEBRTC_OFFER"), {
@@ -78,6 +86,13 @@ try {
   const again = await join({ id: a.id, token: session.token });
   assert.equal((await again.read("JOINED")).id, session.id);
   assert.equal((await again.read("ROOM_STATE")).playback.revision, 2);
+  again.send({ type: "RENAME", name: "Renamed" });
+  const renamed = await again.read("ROOM_STATE");
+  assert.equal(
+    renamed.participants.find((p) => p.id === session.id).name,
+    "Renamed",
+  );
+  assert.equal(renamed.playback.revision, 2);
   host.send({ type: "CONTROLS", shared: true });
   assert.equal((await again.read("ROOM_STATE")).shared, true);
   again.send({ type: "PLAYBACK_PAUSE", revision: 2, position: 13 });

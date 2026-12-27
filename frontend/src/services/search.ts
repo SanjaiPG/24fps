@@ -58,11 +58,24 @@ async function query<T>(
   if (body.error) throw Error("Search unavailable");
   return body;
 }
+// Keep compact results only. Full entity claims can be several MB.
+const cache = new Map<
+  string,
+  { at: number; items: Record<Category, Result[]> }
+>();
+export function cached(category: Category, q: string) {
+  const entry = cache.get(q.trim().toLowerCase());
+  return entry && Date.now() - entry.at < 600000
+    ? entry.items[category]
+    : undefined;
+}
 export async function search(
   category: Category,
   q: string,
   signal: AbortSignal,
 ) {
+  const hit = cached(category, q);
+  if (hit) return hit;
   const { search: matches } = await query<{ search: Entity[] }>(
     { action: "wbsearchentities", language: "en", search: q, limit: "18" },
     signal,
@@ -73,15 +86,25 @@ export async function search(
     { action: "wbgetentities", ids, props: "claims" },
     signal,
   );
-  return matches.flatMap((x) => {
-    const id = Number(
-      entities[x.id]?.claims?.[properties[category]]?.[0]?.mainsnak.datavalue
-        ?.value,
-    );
-    return Number.isSafeInteger(id) && id > 0 && id <= 4294967295
-      ? [{ id, title: x.label.slice(0, 120), description: x.description ?? "" }]
-      : [];
-  });
+  const items: Record<Category, Result[]> = { movie: [], tv: [], anime: [] };
+  for (const x of matches) {
+    if (!x.label) continue;
+    for (const key of Object.keys(properties) as Category[]) {
+      const id = Number(
+        entities[x.id]?.claims?.[properties[key]]?.[0]?.mainsnak.datavalue
+          ?.value,
+      );
+      if (Number.isSafeInteger(id) && id > 0 && id <= 4294967295)
+        items[key].push({
+          id,
+          title: x.label.slice(0, 120),
+          description: x.description ?? "",
+        });
+    }
+  }
+  if (cache.size >= 40) cache.delete(cache.keys().next().value!);
+  cache.set(q.trim().toLowerCase(), { at: Date.now(), items });
+  return items[category];
 }
 export function selection(
   kind: Category,

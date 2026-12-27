@@ -11,7 +11,7 @@ watch.example.org {
         Referrer-Policy strict-origin-when-cross-origin
         X-Content-Type-Options nosniff
         Permissions-Policy "camera=(self), microphone=(self), display-capture=()"
-        Content-Security-Policy "default-src 'self'; script-src 'self' https://www.youtube.com https://s.ytimg.com; style-src 'self' 'unsafe-inline'; frame-src https://embed.cinelite.st https://www.youtube.com https://player.vimeo.com; media-src https: blob:; worker-src 'self' blob:; connect-src 'self' https: wss://watch.example.org; frame-ancestors 'none'; base-uri 'none'"
+        Content-Security-Policy "default-src 'self'; script-src 'self' https://www.youtube.com https://s.ytimg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; frame-src https://embed.cinelite.st https://www.youtube.com https://player.vimeo.com; media-src https: blob:; worker-src 'self' blob:; connect-src 'self' https: wss://watch.example.org; frame-ancestors 'none'; base-uri 'none'"
     }
 }
 ```

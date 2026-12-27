@@ -2,6 +2,12 @@ use crate::{errors::*, models::*, playback::Playback, signaling};
 use tokio::sync::mpsc::Sender;
 use uuid::Uuid;
 pub const LIMIT: usize = 6;
+fn validate_name(name: &str) -> Check<()> {
+    if name.trim().is_empty() || name.chars().count() > 32 || name.chars().any(char::is_control) {
+        return Err("Invalid name");
+    }
+    Ok(())
+}
 pub struct Member {
     pub person: Person,
     token: Uuid,
@@ -77,10 +83,7 @@ impl Room {
         if now >= self.expires {
             return Err("Room expired");
         }
-        if name.trim().is_empty() || name.chars().count() > 32 || name.chars().any(char::is_control)
-        {
-            return Err("Invalid name");
-        }
+        validate_name(&name)?;
         let m = if let Some(t) = token {
             self.members
                 .iter_mut()
@@ -140,7 +143,11 @@ impl Room {
         self.members
             .retain(|m| m.person.online || now.saturating_sub(m.away) < 120000);
         if !self.members.iter().any(|m| m.person.id == self.host)
-            && let Some(m) = self.members.first()
+            && let Some(m) = self
+                .members
+                .iter()
+                .find(|m| m.person.online)
+                .or_else(|| self.members.first())
         {
             self.host = m.person.id
         }
@@ -158,16 +165,30 @@ impl Room {
         let tx = m.tx.as_ref().unwrap();
         use Input::*;
         match input {
+            Rename { name } => {
+                validate_name(&name)?;
+                self.members
+                    .iter_mut()
+                    .find(|m| m.connection == conn)
+                    .ok_or(DENIED)?
+                    .person
+                    .name = name;
+                self.snapshot(now)
+            }
             Ping { at } => send(tx, &Output::Pong { at, now }),
-            PlaybackSync => send(
-                tx,
-                &Output::PlaybackSync {
+            PlaybackSync => {
+                let sync = Output::PlaybackSync {
                     playback: &self.playback,
                     now,
                     actor: None,
                     seek: true,
-                },
-            ),
+                };
+                if id == self.host {
+                    self.broadcast(sync, None);
+                } else {
+                    send(tx, &sync);
+                }
+            }
             WebrtcOffer { peer, .. }
             | WebrtcAnswer { peer, .. }
             | IceCandidate { peer, .. }

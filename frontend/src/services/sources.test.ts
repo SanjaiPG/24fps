@@ -54,7 +54,7 @@ function setup(seekable: boolean) {
   sync.accept({ type: "state", playing: true });
   return { sync, p, send, status, player };
 }
-it("resync never reloads CineLite and can hold an ahead participant locally", () => {
+it("resync avoids speculative CineLite reloads and waits locally when ahead", () => {
   vi.useFakeTimers();
   vi.stubGlobal("window", globalThis);
   try {
@@ -85,6 +85,67 @@ it("uses a live seek on supported players and preserves the mounted instance", (
     sync.apply(p, false, true, true);
     expect(player.seek).toHaveBeenCalledWith(50);
     expect(player.load).toHaveBeenCalledTimes(1);
+    sync.destroy();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("corrects a measured lag once and does not reload repeatedly while buffering", () => {
+  vi.useFakeTimers();
+  vi.stubGlobal("window", globalThis);
+  try {
+    const { sync, p, player } = setup(false);
+    vi.advanceTimersByTime(1400);
+    sync.ready();
+    sync.accept({
+      type: "progress",
+      value: {
+        mediaId: 12,
+        currentTime: 40,
+        updatedAt: Date.now(),
+        duration: 100,
+        progress: 40,
+        completed: false,
+      },
+    });
+    sync.apply(p, false, true, true);
+    expect(player.load).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(player.load).mock.lastCall![1]).toBeGreaterThan(51);
+    sync.apply(p, false, true, true);
+    expect(player.load).toHaveBeenCalledTimes(2);
+    sync.destroy();
+  } finally {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  }
+});
+it("reads the live media clock when the last progress report is stale", () => {
+  vi.useFakeTimers();
+  try {
+    const { sync, p, player } = setup(true);
+    player.position = () => 10;
+    sync.apply(p, false, true, true);
+    expect(player.seek).toHaveBeenCalledWith(50);
+    sync.destroy();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("sends the latest host sample before resync and debounces clicks", () => {
+  vi.useFakeTimers();
+  try {
+    const { sync, player, send } = setup(true);
+    sync.host = true;
+    vi.advanceTimersByTime(3000);
+    player.position = () => 72;
+    sync.requestSync();
+    sync.requestSync();
+    expect(send.mock.calls).toEqual([
+      [{ type: "PLAYBACK_PROGRESS", revision: 1, position: 72 }],
+      [{ type: "PLAYBACK_SYNC" }],
+    ]);
     sync.destroy();
   } finally {
     vi.useRealTimers();

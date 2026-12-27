@@ -5,6 +5,7 @@ use uuid::Uuid;
 #[serde(tag = "type", rename_all = "SCREAMING_SNAKE_CASE", deny_unknown_fields)]
 pub enum Input {
     JoinRoom { name: String, token: Option<Uuid> },
+    Rename { name: String },
     LeaveRoom,
     Ping { at: u64 },
     PlaybackPlay { revision: u64, position: f64 },

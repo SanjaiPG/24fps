@@ -29,6 +29,20 @@ pub fn router(app: App) -> Router {
         .route("/ws/{id}", get(ws))
         .fallback_service(ServeDir::new("public").fallback(ServeFile::new("public/index.html")))
         .layer(SetResponseHeaderLayer::overriding(
+            header::X_FRAME_OPTIONS,
+            header::HeaderValue::from_static("DENY"),
+        ))
+        .layer(SetResponseHeaderLayer::overriding(
+            header::X_CONTENT_TYPE_OPTIONS,
+            header::HeaderValue::from_static("nosniff"),
+        ))
+        .layer(SetResponseHeaderLayer::overriding(
+            header::HeaderName::from_static("permissions-policy"),
+            header::HeaderValue::from_static(
+                "camera=(self), microphone=(self), display-capture=(), geolocation=()",
+            ),
+        ))
+        .layer(SetResponseHeaderLayer::overriding(
             header::CACHE_CONTROL,
             "no-store".parse::<header::HeaderValue>().unwrap(),
         ))

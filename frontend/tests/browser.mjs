@@ -8,6 +8,7 @@ const browser = await chromium.launch({
   ],
 });
 try {
+  const errors = [];
   const host = await browser.newPage(),
     guest = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const third = await browser.newPage();
@@ -20,7 +21,7 @@ try {
     await page.context().grantPermissions(["camera", "microphone"], {
       origin: "http://localhost:5173",
     });
-    page.on("pageerror", (err) => console.error(err.message));
+    page.on("pageerror", (err) => errors.push(err.message));
     await page.route("https://www.youtube.com/iframe_api", (r) =>
       r.fulfill({
         contentType: "application/javascript",
@@ -52,6 +53,19 @@ try {
       ),
     );
   }
+  await host.goto("http://localhost:5173/solo");
+  await host.getByText("Find a movie").click();
+  await host
+    .locator(".results button")
+    .filter({ hasText: "Interstellar" })
+    .click();
+  await expect.poll(() => loads).toBe(1);
+  await host.getByTitle("Settings").click();
+  await host.getByLabel("Movie starting quality").selectOption("480p");
+  await host.getByLabel("Close", { exact: true }).click();
+  await expect(host.getByText("Ready", { exact: true })).toBeVisible();
+  expect(loads).toBe(1);
+  loads = 0;
   await host.goto("http://localhost:5173");
   await host.getByText("Create Room").click();
   await host.getByText("Find a movie").click();
@@ -65,6 +79,7 @@ try {
   await expect(guest.locator(".roomBarLeft strong")).toHaveText("Interstellar");
   await third.goto(host.url());
   await third.getByLabel("Display name").fill("Third");
+  await expect(third.getByLabel("Room code")).toHaveValue(new URL(host.url()).pathname.split("/").pop())
   await third.getByText("Join Room").click();
   await expect(third.locator(".roomBarLeft strong")).toHaveText("Interstellar");
   await expect.poll(() => loads).toBe(3);
@@ -85,6 +100,17 @@ try {
     ).toHaveCount(2, { timeout: 25000 });
   expect(loads).toBe(3);
   await host.bringToFront();
+  await showDock(host);
+  await host.getByTitle("Rename", { exact: true }).click();
+  await host.getByLabel("New display name").fill("Host renamed");
+  await host.getByLabel("New display name").press("Enter");
+  await expect(
+    third.locator(".tile span").filter({ hasText: "Host renamed" }),
+  ).toHaveCount(1);
+  await expect(
+    third.locator(".tile span").filter({ hasText: "connected" }),
+  ).toHaveCount(2);
+  expect(loads).toBe(3);
   await showDock(host);
   await host.getByTitle("Camera on").click();
   await expect(host.getByTitle("Camera off")).toBeVisible({ timeout: 12000 });
@@ -155,6 +181,21 @@ try {
     )
     .toBe(0);
   await showDock(host);
+  // A paused guest at the wrong timestamp needs one frame correction.
+  const frame = third
+    .frames()
+    .find((f) => f.url().startsWith("https://embed.cinelite.st/"));
+  await frame.evaluate(() =>
+    parent.postMessage(
+      { type: "CINELITE_PLAYBACK_PROGRESS", mediaId: 157336, currentTime: 55 },
+      "http://localhost:5173",
+    ),
+  );
+  await showDock(host);
+  await host.getByText("Resync", { exact: true }).click();
+  await expect.poll(() => loads).toBe(4);
+  await expect(third.locator(".deck iframe")).toHaveCount(1);
+  await showDock(host);
   await host.getByText("Change", { exact: true }).click();
   await host.getByRole("button", { name: "Link", exact: true }).click();
   await host.getByLabel("Video link").fill("https://youtu.be/abcdefghijk");
@@ -175,7 +216,9 @@ try {
   );
   await showDock(host);
   await host.getByText("Leave", { exact: true }).click();
-  console.log("Local three-context browser check passed");
+  await expect(host.locator(".landing")).toBeVisible();
+  expect(errors).toEqual([]);
+  console.log("Solo and three-context browser checks passed");
 } finally {
   await browser.close();
 }

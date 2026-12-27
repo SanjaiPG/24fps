@@ -71,6 +71,7 @@ export class Deck implements Player {
   private release = () => {};
   private control?: (playing: boolean) => void;
   private playing = false;
+  position?: () => number;
   seek?: (seconds: number) => void;
   constructor(el: HTMLElement, hooks: Hooks) {
     this.root = el;
@@ -83,6 +84,7 @@ export class Deck implements Player {
     this.root.replaceChildren();
     this.embedded = undefined;
     this.control = undefined;
+    this.position = undefined;
     this.seek = undefined;
     this.playing = false;
   }
@@ -141,6 +143,12 @@ export class Deck implements Player {
       frame.allow =
         "autoplay; fullscreen; encrypted-media; picture-in-picture; presentation";
       frame.referrerPolicy = "no-referrer";
+      frame.sandbox.add(
+        "allow-scripts",
+        "allow-same-origin",
+        "allow-presentation",
+      );
+      frame.setAttribute("fetchpriority", "high");
       frame.onload = ready;
       this.embedded = new CineLite(frame);
       this.embedded.load(m, t);
@@ -165,6 +173,7 @@ export class Deck implements Player {
             if (!active()) return;
             this.control = (play) =>
               play ? player.playVideo() : player.pauseVideo();
+            this.position = () => player.getCurrentTime();
             this.seek = (time) => player.seekTo(time, true);
             timer = window.setInterval(
               () => progress(player.getCurrentTime()),
@@ -238,6 +247,7 @@ export class Deck implements Player {
               .play()
               .catch(() => this.hooks.error("Press play in the player"))
           : video.pause();
+      this.position = () => video.currentTime;
       this.seek = (time) => {
         if (Math.abs(video.currentTime - time) > 0.15) video.currentTime = time;
       };

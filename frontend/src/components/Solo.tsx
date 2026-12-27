@@ -1,3 +1,4 @@
+import { useTitleSearch } from "../hooks/useTitleSearch";
 import { useEffect, useRef, useState, useCallback, type CSSProperties } from "react";
 import {
   Search,
@@ -23,13 +24,7 @@ import {
   GITHUB_REPO,
 } from "../pages/Home";
 import { Deck, parseLink } from "../services/sources";
-import {
-  search,
-  selection,
-  suggestions,
-  type Category,
-  type Result,
-} from "../services/search";
+import { selection, type Category } from "../services/search";
 import type { Media } from "../types";
 
 type Mode = "Search" | "Link" | "File";
@@ -48,6 +43,7 @@ export function Solo({
   const [playing, setPlaying] = useState(false);
   const [status, setStatus] = useState("");
   const [modal, setModal] = useState("");
+  const currentQuality=useRef("720p");
   const [quality, setQuality] = useState("720p");
   const [scale, setScale] = useState(Number(localStorage.scale) || 100);
   const [dockShown, setDockShown] = useState(true);
@@ -105,7 +101,7 @@ export function Solo({
     if (!root.current) return;
     const deck = new Deck(root.current, {
       ready: () => {
-        deck.quality(quality);
+        deck.quality(currentQuality.current);
         setStatus("Ready");
       },
       emit: (e) => {
@@ -136,7 +132,7 @@ export function Solo({
       deck.destroy();
       deckRef.current = null;
     };
-  }, [media, file, quality]);
+  }, [media, file]);
 
   async function watchWithFriends() {
     setUpgrading(true);
@@ -369,6 +365,7 @@ export function Solo({
                         className="settingsCompactSelect"
                         value={quality}
                         onChange={(e) => {
+                          currentQuality.current=e.target.value;
                           setQuality(e.target.value);
                           deckRef.current?.quality(e.target.value);
                         }}
@@ -422,44 +419,9 @@ function SoloPicker({
   const [kind, setKind] = useState<Category>("movie");
   const [q, setQ] = useState("");
   const [link, setLink] = useState("");
-  const [picked, setPicked] = useState<Result>();
-  const [results, setResults] = useState<Result[]>([]);
-  const [note, setNote] = useState("");
   const [season, setSeason] = useState(1);
   const [episode, setEpisode] = useState(1);
-  const term = q.trim();
-
-  useEffect(() => {
-    setNote("");
-    setResults([]);
-    setPicked(undefined);
-    if (term.length < 2 || mode !== "Search") return;
-    const controller = new AbortController();
-    const timer = setTimeout(async () => {
-      setNote("Searching Wikidata…");
-      try {
-        const found = await search(kind, term, controller.signal);
-        if (!controller.signal.aborted) {
-          setResults(found);
-          setNote("");
-        }
-      } catch {
-        if (!controller.signal.aborted)
-          setNote("Online search failed. Showing local matches.");
-      }
-    }, 400);
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [term, kind, mode]);
-
-  const matches = [
-    ...new Map(
-      [...suggestions(kind, term), ...results].map((x) => [x.id, x]),
-    ).values(),
-  ].slice(0, 12);
-
+  const {term,picked,setPicked,matches,note,setNote}=useTitleSearch(mode,kind,q)
   return (
     <>
       <h2>Watch alone</h2>

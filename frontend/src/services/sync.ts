@@ -23,6 +23,11 @@ export class Sync {
   correction?: number;
   private resume?: number;
   private lastReady = 0;
+  private progressAt = -Infinity;
+  private lastJump = -Infinity;
+  private lastCorrection = -Infinity;
+  private loadReported = false;
+  private lastRequest = -Infinity;
   private loadSeconds = 1;
   private cancelHold() {
     clearTimeout(this.resume);
@@ -31,11 +36,15 @@ export class Sync {
   private align(manual: boolean) {
     const p = this.p;
     if (!p?.media) return;
+    const measured = this.player.position?.();
+    if (measured !== undefined && Number.isFinite(measured))
+      this.sample(measured);
     const target = this.clock.expected(p),
       delta = this.local() - target;
     if (this.player.seek) {
       if (Math.abs(delta) > 0.35) {
         this.guard = Date.now() + 1000;
+        this.lastCorrection = Date.now();
         this.player.seek(target);
         this.sample(target);
       }
@@ -51,7 +60,24 @@ export class Sync {
         return;
       }
       if (manual) {
-        this.status("Offset " + Math.round(delta) + "s · use Jump to reload");
+        // Never discard a loading player based on a projected timestamp alone.
+        const fresh =
+          this.progressAt >= this.lastLoad &&
+          (!this.running || Date.now() - this.progressAt < 8000);
+        if (
+          fresh &&
+          Math.abs(delta) >= 2 &&
+          Date.now() - this.lastJump >= this.cooldown
+        ) {
+          this.jump();
+        } else {
+          if (this.running !== p.playing) this.command();
+          this.status(
+            !fresh
+              ? "Waiting for player · Jump to reload"
+              : "Offset " + delta.toFixed(1) + "s · Jump to reload",
+          );
+        }
         return;
       }
       this.correctDrift();
@@ -60,10 +86,41 @@ export class Sync {
     if (this.running !== p.playing) this.command();
     else this.status(p.playing ? "In sync" : "Paused");
   }
+  requestSync() {
+    const p = this.p;
+    const now = Date.now();
+    if (!p?.media || now - this.lastRequest < 1000) return;
+    this.lastRequest = now;
+    // Ordered WebSocket delivery lets the server incorporate a fresh host
+    // sample before distributing the authoritative timeline to the room.
+    if (
+      this.host &&
+      this.running === p.playing &&
+      now >= this.guard &&
+      this.resume === undefined
+    ) {
+      const time = this.player.position?.();
+      if (
+        (time !== undefined && Number.isFinite(time)) ||
+        now - this.progressAt < 8000
+      ) {
+        this.send({
+          type: "PLAYBACK_PROGRESS",
+          revision: p.revision,
+          position:
+            time !== undefined && Number.isFinite(time) ? time : this.local(),
+        });
+      }
+    }
+    this.status("Checking timing…");
+    this.send({ type: "PLAYBACK_SYNC" });
+  }
   jump() {
     if (!this.p?.media) return;
+    if (Date.now() - this.lastJump < 2500) return;
     const t = this.clock.expected(this.p);
     this.load(this.p.media, t + (this.p.playing ? this.loadSeconds : 0));
+    this.lastJump = this.lastLoad;
   }
   threshold = Math.max(1, Number(import.meta.env.VITE_DRIFT_SECONDS) || 6);
   cooldown =
@@ -95,6 +152,7 @@ export class Sync {
   }
   private correctDrift() {
     if (this.player.seek) {
+      if (Date.now() - this.lastCorrection < 2000) return;
       this.align(false);
       return;
     }
@@ -130,6 +188,9 @@ export class Sync {
   load(m: Media, t: number) {
     this.destroy();
     this.lastLoad = Date.now();
+    this.progressAt = -Infinity;
+    this.loadReported = false;
+    this.lastReady = 0;
     this.guard = this.lastLoad + 2500;
     this.awaitingState = true;
     this.strikes = 0;
@@ -169,14 +230,25 @@ export class Sync {
     const before = this.p;
     this.p = p;
     if (!p.media) return;
+    if (
+      manual &&
+      this.resume !== undefined &&
+      p.playing &&
+      before?.revision === p.revision
+    )
+      return;
     if (manual || seek || !p.playing) this.cancelHold();
     const t = this.clock.expected(p);
     if (!before || JSON.stringify(before.media) !== JSON.stringify(p.media)) {
       this.attempts = 0;
+      this.lastJump = -Infinity;
+      this.lastCorrection = -Infinity;
+      this.lastRequest = -Infinity;
       this.load(p.media, t);
       return;
     }
     if (manual) {
+      clearTimeout(this.timer);
       clearTimeout(this.correction);
       this.correction = undefined;
       this.strikes = 0;
@@ -184,7 +256,11 @@ export class Sync {
       return;
     }
     if (this.resume !== undefined) return;
-    if (!self && seek && this.player.seek) {
+    if (
+      !self &&
+      this.player.seek &&
+      (seek || Math.abs(t - this.local()) > 1.5)
+    ) {
       this.align(false);
       return;
     }
@@ -252,7 +328,14 @@ export class Sync {
       clearTimeout(this.timer);
       if (this.running === p.playing) {
         this.awaitingState = false;
-        this.status(this.running ? "In sync" : "Paused");
+        const drift = Math.abs(this.clock.expected(p) - this.local());
+        this.status(
+          drift > 1.5
+            ? "Checking timing…"
+            : this.running
+              ? "In sync"
+              : "Paused",
+        );
         return;
       }
       if (!this.allowed || (now < this.guard && this.awaitingState)) {
@@ -274,10 +357,34 @@ export class Sync {
     const t = data.value.currentTime,
       jump = Math.abs(this.local() - t);
     this.sample(t);
+    this.progressAt = now;
+    if (
+      !this.loadReported &&
+      this.lastReady &&
+      p.playing &&
+      !this.player.seek
+    ) {
+      this.loadReported = true;
+      // Only learn from a recent jump. A user seek must not inflate startup cost.
+      const lag = this.clock.expected(p) - t;
+      if (
+        this.lastJump === this.lastLoad &&
+        Math.abs(lag) < 15 &&
+        now - this.lastLoad < 15000
+      )
+        this.loadSeconds = Math.max(
+          0.3,
+          Math.min(12, (now - this.lastLoad) / 1000, this.loadSeconds + lag),
+        );
+    }
     if (this.resume !== undefined) return;
     if (now < this.guard || this.running !== p.playing) return;
     const drift = Math.abs(this.clock.expected(p) - t);
-    if (drift <= this.threshold) this.attempts = 0;
+    if (drift <= this.threshold) {
+      this.attempts = 0;
+      clearTimeout(this.correction);
+      this.correction = undefined;
+    }
     if (
       this.allowed &&
       (this.host || jump > (this.player.seek ? 1.5 : this.threshold))

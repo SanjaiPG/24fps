@@ -14,7 +14,6 @@ export function useRoom(id: string, name: string, error: (s: string) => void) {
   const sync = useRef<Sync | null>(null);
   const ws = useRef<WebSocket | null>(null);
   const nameRef = useRef(name);
-  const reconnectRef = useRef<((overrideName?: string) => void) | null>(null);
   const [clock] = useState(() => new Clock());
   const [send] = useState<Send>(() => (m: Parameters<Send>[0]) => {
     if (ws.current?.readyState === 1) ws.current.send(JSON.stringify(m));
@@ -46,33 +45,19 @@ export function useRoom(id: string, name: string, error: (s: string) => void) {
       last = 0,
       restoring = false;
 
-    function connect(overrideName?: string) {
-      const prev = ws.current;
-      const isRename = Boolean(overrideName && prev && prev.readyState === 1);
-      const joinName = overrideName ?? nameRef.current;
-
+    function connect() {
       const s = new WebSocket(api.replace(/^http/, "ws") + "/ws/" + id);
-      if (!isRename) ws.current = s;
-
+      ws.current = s;
       s.onopen = () => {
-        if (quit) {
+        if (quit || s !== ws.current) {
           s.close();
           return;
-        }
-        if (isRename && prev) {
-          // Detach old handlers so the socket swap does not flash Reconnecting or drop local tracks.
-          prev.onclose = null;
-          prev.onmessage = null;
-          prev.onopen = null;
-          clearInterval(heartbeat);
-          ws.current = s;
-          prev.close();
         }
         last = Date.now();
         s.send(
           JSON.stringify({
             type: "JOIN_ROOM",
-            name: joinName,
+            name: nameRef.current,
             token: sessionStorage.getItem(id),
           }),
         );
@@ -185,11 +170,10 @@ export function useRoom(id: string, name: string, error: (s: string) => void) {
       };
     }
 
-    reconnectRef.current = connect;
     connect();
     return () => {
       quit = true;
-      reconnectRef.current = null;
+
       clearTimeout(retry);
       clearInterval(heartbeat);
       ws.current?.close();
@@ -210,7 +194,7 @@ export function useRoom(id: string, name: string, error: (s: string) => void) {
     if (clean === nameRef.current) return true;
     nameRef.current = clean;
     sessionStorage.displayName = clean;
-    if (ws.current?.readyState === 1) reconnectRef.current?.(clean);
+    send({ type: "RENAME", name: clean });
     return true;
   }
 
