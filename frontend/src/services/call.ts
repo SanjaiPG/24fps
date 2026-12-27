@@ -7,6 +7,18 @@ export class Call {
   local = new MediaStream();
   peers = new Map<string, Peer>();
   turn: RTCIceServer | null = null;
+  private personalRelay: RTCIceServer | null = null;
+  get relay() {
+    return this.personalRelay ?? this.turn;
+  }
+  get hasPersonalRelay() {
+    return !!this.personalRelay;
+  }
+  setPersonalRelay(server: RTCIceServer | null) {
+    this.personalRelay = server;
+    this.restart();
+    this.refresh();
+  }
   only = false;
   send: Send;
   refresh: () => void;
@@ -108,6 +120,7 @@ export class Call {
     );
   }
   dispose() {
+    this.personalRelay = null;
     this.generation.audio++;
     this.generation.video++;
     this.disconnect();
@@ -151,7 +164,7 @@ class Peer {
     this.offerer = offerer;
     const pc = (this.pc = new RTCPeerConnection({
       iceServers:
-        this.call.turn && !this.call.only ? [...stun, this.call.turn] : stun,
+        this.call.relay && !this.call.only ? [...stun, this.call.relay] : stun,
     }));
     // Only the offerer creates offers. Both media sections exist even with devices off.
     if (offerer)

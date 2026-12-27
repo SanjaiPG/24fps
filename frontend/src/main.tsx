@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback, type CSSProperties } from "react";
+import { RelaySettings } from "./components/RelaySettings";
 import { createRoot } from "react-dom/client";
 import {
   Video,
@@ -254,7 +255,7 @@ function App() {
     );
   } else {
     const host = r?.host === s.me;
-    const allowed = !!(r && (r.shared || r.host === s.me));
+    const allowed = !!r && host;
     const hasMedia = !!m;
 
     const ledClass =
@@ -409,7 +410,7 @@ function App() {
                         <RefreshCw />
                         Resync
                       </button>
-                      {cine(m) && (
+                      {host && cine(m) && (
                         <button
                           className="barBtn"
                           title="Reload player at the room time"
@@ -684,31 +685,7 @@ function App() {
 
                   <div className="settingsSection">
                     <span className="settingsEyebrow">Room & network</span>
-                    <label
-                      className={
-                        "settingsRow settingsToggleRow " +
-                        (!host ? "isDisabled" : "")
-                      }
-                    >
-                      <div className="settingsMeta">
-                        <strong>
-                          Everyone can control playback
-                          {!host && (
-                            <span className="settingsBadge">Host only</span>
-                          )}
-                        </strong>
-                        <small>Allow guests to play, pause, and seek</small>
-                      </div>
-                      <input
-                        type="checkbox"
-                        className="switch"
-                        disabled={!host}
-                        checked={!!r?.shared}
-                        onChange={(e) =>
-                          s.send({ type: "CONTROLS", shared: e.target.checked })
-                        }
-                      />
-                    </label>
+                    <RelaySettings call={s.call} />
 
                     <label className="settingsRow settingsToggleRow">
                       <div className="settingsMeta">

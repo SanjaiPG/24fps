@@ -41,6 +41,8 @@ export function Tile({
 
   useEffect(() => {
     const el = ref.current!;
+    let active = true;
+    el.muted = local;
     el.srcObject = stream;
     const update = () =>
       show(Boolean(video && !video.muted && video.readyState === "live"));
@@ -49,14 +51,23 @@ export function Tile({
     video?.addEventListener("unmute", update);
     if (video || audio)
       el.play()
-        .then(() => set(false))
-        .catch(() => set(true));
+        .then(() => {
+          if (active) set(false);
+        })
+        .catch(async () => {
+          if (!active || local) return;
+          set(true);
+          el.muted = true;
+          await el.play().catch(() => {});
+        });
+    else set(false);
     return () => {
+      active = false;
       video?.removeEventListener("mute", update);
       video?.removeEventListener("unmute", update);
       el.srcObject = null;
     };
-  }, [stream, video, audio]);
+  }, [stream, video, audio, local]);
 
   function startEdit() {
     setDraft(label || "");
@@ -82,8 +93,17 @@ export function Tile({
       />
       {blocked && (
         <button
-          className="absolute"
-          onClick={() => ref.current?.play().then(() => set(false))}
+          className="absolute z-10"
+          onClick={() => {
+            const el = ref.current!;
+            el.muted = false;
+            el.play()
+              .then(() => set(false))
+              .catch(() => {
+                el.muted = true;
+                void el.play().catch(() => {});
+              });
+          }}
         >
           <Volume2 />
           Enable playback

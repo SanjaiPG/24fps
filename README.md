@@ -21,7 +21,7 @@ npm.cmd run dev
 ```
 
 4. Open [localhost:5173](http://localhost:5173). Enter a name, create a room, copy **Invite** and open the link in a different browser profile for a local test. Click Join Room. Each participant opts into camera and microphone separately. For remote use, deploy over HTTPS. A localhost link points to the recipient's own computer.
-5. Click Find a movie and search by title, choose a TV or anime episode, or use the Link or File tabs. Use the room play button or the embedded controls. If the browser blocks playback, click inside the player. Settings includes device selection, shared controls and connection diagnostics. Open diagnostics from the active room to retain its peer connection. Use theatre mode to keep cameras visible. Native player fullscreen covers the app.
+5. Click Find a movie and search by title, choose a TV or anime episode, or use the Link or File tabs. Use the room play button or the embedded controls. If the browser blocks playback, click inside the player. Settings includes device selection, personal TURN settings and connection diagnostics. Open diagnostics from the active room to retain its peer connection. Use theatre mode to keep cameras visible. Native player fullscreen covers the app.
 
 Vite proxies /api, /health and /ws to 127.0.0.1:3000. Use localhost in your browser because origins are matched exactly. HTTP and WS are for local development. Camera and microphone access generally require a secure context outside localhost. Stop both processes with Ctrl+C.
 
@@ -56,3 +56,11 @@ Native Rust reads process variables, for example `$env:ROOM_TTL_SECONDS = '14400
 - Production requires HTTPS/WSS, a single backend process and protective proxy configuration. No persistence or failover. A public deployment permits room creation and can issue temporary TURN credentials to new room owners. Limit access and apply relay quotas.
 
 See [deployment and TURN](docs/deployment.md) and [automated tests and network checklist](docs/testing.md). The application code is MIT licensed. The license grants no rights to third-party content.
+
+### Room playback and call troubleshooting
+
+Only the host can change the room timeline or media. Guest resync affects only that device. A closed connection disappears from the roster when the server detects it. The slot stays reserved for two minutes for reconnection unless the member explicitly leaves.
+
+For personal ExpressTURN credentials, open Settings → Room & network, disable STUN only, expand ExpressTURN, and enter the assigned turn:hostname.expressturn.com:3478 URI, TURN username and TURN password. Apply and reconnect. This browser tries UDP and TCP alongside STUN. The override stays in memory until leaving or refreshing. Configure each browser needing a relay individually. Never put reusable credentials in VITE variables. Server-issued temporary credentials remain an alternative for compatible providers.
+
+Open Connection diagnostics in the room and check the selected path for each peer. Direct means the relay was unnecessary for that connection. Relayed confirms TURN use. Port 3478 may be blocked even when HTTPS works. TURN relays call traffic only and cannot fix movie playback.

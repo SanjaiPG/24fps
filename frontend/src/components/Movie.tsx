@@ -38,7 +38,7 @@ export function Movie({
   const r = s.room!,
     p = r.playback,
     m = p.media,
-    allowed = r.shared || r.host === s.me;
+    allowed = r.host === s.me;
   const external =
     m && ["video", "hls", "dash"].includes(m.kind) && m.source !== trusted;
   const local = m?.kind === "local" && file?.name !== m.title;

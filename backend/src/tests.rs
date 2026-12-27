@@ -17,12 +17,46 @@ fn reservation_and_transfer() {
         r.join("Third".into(), None, Uuid::new_v4(), tx.clone(), 2, &None)
             .is_err()
     );
-    assert!(r.handle(guest, Controls { shared: true }, 3).is_err());
+    assert!(
+        r.handle(
+            guest,
+            MediaChanged {
+                revision: 0,
+                media: Media {
+                    id: 42,
+                    title: String::new(),
+                    source: String::new(),
+                    kind: Kind::Movie,
+                    season: 1,
+                    episode: 1
+                }
+            },
+            3
+        )
+        .is_err()
+    );
     r.join("Host".into(), Some(key), host, tx, 3, &None)
         .unwrap();
     r.leave(host, 4, false);
     r.prune(120005);
-    assert!(r.handle(guest, Controls { shared: true }, 120006).is_ok());
+    assert!(
+        r.handle(
+            guest,
+            MediaChanged {
+                revision: 0,
+                media: Media {
+                    id: 42,
+                    title: String::new(),
+                    source: String::new(),
+                    kind: Kind::Movie,
+                    season: 1,
+                    episode: 1
+                }
+            },
+            120006
+        )
+        .is_ok()
+    );
     assert!(r.handle(host, PlaybackSync, 120007).is_err());
 }
 #[test]

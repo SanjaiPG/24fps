@@ -234,6 +234,7 @@ try {
   await showDock(host);
   await host.getByText("Leave", { exact: true }).click();
   await expect(host.locator(".landing")).toBeVisible();
+  await expect(third.locator(".tile")).toHaveCount(2);
   expect(errors).toEqual([]);
   console.log("Solo and three-context browser checks passed");
 } finally {

@@ -13,7 +13,6 @@ pub enum Input {
     PlaybackProgress { revision: u64, position: f64 },
     PlaybackSync,
     MediaChanged { revision: u64, media: Media },
-    Controls { shared: bool },
     WebrtcOffer { peer: Uuid, sdp: String },
     WebrtcAnswer { peer: Uuid, sdp: String },
     IceCandidate { peer: Uuid, candidate: Candidate },
@@ -44,7 +43,6 @@ pub enum Output<'a> {
     RoomState {
         host: Uuid,
         participants: Vec<Person>,
-        shared: bool,
         playback: &'a Playback,
         now: u64,
     },

@@ -18,7 +18,6 @@ pub struct Member {
 pub struct Room {
     pub members: Vec<Member>,
     host: Uuid,
-    shared: bool,
     playback: Playback,
     pub expires: u64,
 }
@@ -43,7 +42,6 @@ impl Room {
                     away: now,
                 }],
                 host,
-                shared: false,
                 playback: Playback::default(),
                 expires: now.saturating_add(ttl.saturating_mul(1000)),
             },
@@ -63,8 +61,12 @@ impl Room {
         self.broadcast(
             Output::RoomState {
                 host: self.host,
-                shared: self.shared,
-                participants: self.members.iter().map(|m| m.person.clone()).collect(),
+                participants: self
+                    .members
+                    .iter()
+                    .filter(|m| m.person.online)
+                    .map(|m| m.person.clone())
+                    .collect(),
                 playback: &self.playback,
                 now,
             },
@@ -201,12 +203,8 @@ impl Room {
                     .ok_or("Peer unavailable")?;
                 send(target, &signaling::signal(input, id)?)
             }
-            Controls { shared } if id == self.host => {
-                self.shared = shared;
-                self.snapshot(now)
-            }
-            Controls { .. } | JoinRoom { .. } | LeaveRoom => return Err("Forbidden"),
-            _ if !self.shared && id != self.host => return Err("Host controls playback"),
+            JoinRoom { .. } | LeaveRoom => return Err("Forbidden"),
+            _ if id != self.host => return Err("Host controls playback"),
             _ => match self.playback.update(input, now) {
                 Ok(Some(seek)) => self.broadcast(
                     Output::PlaybackSync {

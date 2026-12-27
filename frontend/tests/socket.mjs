@@ -83,6 +83,9 @@ try {
   assert.equal((await guest.read("ERROR")).message, "Invalid message");
   guest.ws.close();
   await once(guest.ws, "close");
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  const latest = host.inbox.filter((m) => m.type === "ROOM_STATE").at(-1);
+  assert(!latest.participants.some((p) => p.id === session.id));
   const again = await join({ id: a.id, token: session.token });
   assert.equal((await again.read("JOINED")).id, session.id);
   assert.equal((await again.read("ROOM_STATE")).playback.revision, 2);
@@ -93,10 +96,8 @@ try {
     "Renamed",
   );
   assert.equal(renamed.playback.revision, 2);
-  host.send({ type: "CONTROLS", shared: true });
-  assert.equal((await again.read("ROOM_STATE")).shared, true);
   again.send({ type: "PLAYBACK_PAUSE", revision: 2, position: 13 });
-  assert.equal((await again.read("PLAYBACK_SYNC")).playback.playing, false);
+  assert.equal((await again.read("ERROR")).message, "Host controls playback");
   assert(
     !other.inbox.some((m) =>
       ["PLAYBACK_SYNC", "WEBRTC_OFFER"].includes(m.type),

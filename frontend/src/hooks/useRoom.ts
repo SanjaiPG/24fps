@@ -95,7 +95,7 @@ export function useRoom(id: string, name: string, error: (s: string) => void) {
                 .map((x) => x.id),
             );
             if (sync.current) {
-              sync.current.allowed = m.shared || m.host === self;
+              sync.current.allowed = m.host === self;
               sync.current.host = m.host === self;
               if (
                 JSON.stringify(sync.current.p?.media) ===

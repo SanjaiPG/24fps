@@ -26,7 +26,6 @@ export type Person = { id: string; name: string; online: boolean };
 export type Room = {
   host: string;
   participants: Person[];
-  shared: boolean;
   playback: Playback;
 };
 export type Signal =
@@ -39,7 +38,6 @@ export type Client =
   | (Signal & { peer: string })
   | { type: Control; position: number; revision: number }
   | { type: "MEDIA_CHANGED"; media: Media; revision: number }
-  | { type: "CONTROLS"; shared: boolean }
   | { type: "PING"; at: number }
   | { type: "PLAYBACK_SYNC" | "LEAVE_ROOM" };
 export type Send = (m: Client) => void;
