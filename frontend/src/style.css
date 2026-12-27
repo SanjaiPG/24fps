@@ -2539,3 +2539,49 @@ dd.bad { color: #f87171; }
   box-shadow: inset 0 0 0 2px var(--green);
   pointer-events: none;
 }
+
+.tile .volumeTrigger,
+.tile .volumePanel {
+  position: absolute;
+  right: 8px;
+  border-radius: 999px;
+  background: rgba(11, 11, 13, 0.86);
+  backdrop-filter: blur(8px);
+  color: var(--ink);
+  z-index: 4;
+}
+.tile .participantVolume { display: contents; }
+.tile .volumeTrigger {
+  top: 8px;
+  height: 28px;
+  min-width: 28px;
+  gap: 4px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+}
+.tile .volumeTrigger[aria-expanded="true"] { background: var(--ink); color: var(--bg); }
+.tile .volumePanel {
+  top: 40px;
+  display: flex;
+  align-items: center;
+  width: min(208px, calc(100% - 16px));
+  gap: 6px;
+  padding-right: 9px;
+  border: 1px solid var(--line);
+}
+.tile .volumePanel button {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+.tile .volumePanel button:hover {background: #ffffff18;}
+.tile .volumePanel input {flex: 1; width: 0; min-width: 0; height: 30px; }
+.tile .volumePanel small {width: 32px; text-align: right; font-variant-numeric: tabular-nums;}
+.tile:has(.participantVolume) { container-type: inline-size; }
+@container (max-width: 180px) {
+  .tile .volumeTrigger small {display:none;}
+}

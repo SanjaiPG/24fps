@@ -58,6 +58,10 @@ Native Rust reads process variables, for example `$env:ROOM_TTL_SECONDS = '14400
 
 See [deployment and TURN](docs/deployment.md) and [automated tests and network checklist](docs/testing.md). The application code is MIT licensed. The license grants no rights to third-party content.
 
+### Listening volume
+
+Click the speaker icon on a remote tile to adjust that person from 0 to 100% or mute them just for you. Unmuting restores their previous level. These settings stay in your browser for the current room session and never change the other person's microphone, the movie or anyone else's mix.
+
 ### Room chat
 
 Open the speech bubble in the room controls to send a message. Choose the reply arrow beside any message to quote it, then click a quote to find its original. Use the smile button beside a message to react. Pick another emoji to switch. Click a count to see who reacted, filter by emoji or remove your own reaction. The chat bell toggles incoming message sounds on this browser. Everyone in the room, including later arrivals, can see the most recent 100 messages. Messages are held in server memory until they roll off, the room is deleted or the service restarts. Each message is limited to 500 characters on one line.

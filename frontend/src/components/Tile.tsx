@@ -1,3 +1,5 @@
+import { ParticipantVolume, normalMix, type Mix } from "./ParticipantVolume";
+import { useParticipantAudio } from "../hooks/useParticipantAudio";
 import { useRef, useEffect, useState } from "react";
 import { useSpeaking } from "../hooks/useSpeaking";
 import {
@@ -21,6 +23,8 @@ function initials(raw: string) {
 export function Tile({
   stream,
   local = false,
+  mix = normalMix,
+  changeMix,
   name,
   label,
   tone = 0,
@@ -30,6 +34,8 @@ export function Tile({
 }: {
   stream: MediaStream;
   local?: boolean;
+  mix?: Mix;
+  changeMix?: (next: Mix) => void;
   name: string;
   label?: string;
   tone?: number;
@@ -48,6 +54,13 @@ export function Tile({
     [visible, show] = useState(false);
   const video = stream.getVideoTracks()[0],
     audio = stream.getAudioTracks()[0];
+  const routed = useParticipantAudio(
+    ref,
+    local ? undefined : audio,
+    mix.level,
+    mix.muted,
+  );
+  const silent = local || mix.muted || routed;
   const speaking = useSpeaking(mic ? audio : undefined);
   const micLabel = speaking
     ? "Speaking"
@@ -57,14 +70,24 @@ export function Tile({
 
   useEffect(() => {
     const el = ref.current!;
-    let active = true;
-    el.muted = local;
     el.srcObject = stream;
     const update = () =>
       show(Boolean(video && !video.muted && video.readyState === "live"));
     update();
     video?.addEventListener("mute", update);
     video?.addEventListener("unmute", update);
+    return () => {
+      video?.removeEventListener("mute", update);
+      video?.removeEventListener("unmute", update);
+      el.srcObject = null;
+    };
+  }, [stream, video, audio]);
+
+  useEffect(() => {
+    const el = ref.current!;
+    let active = true;
+    set(false);
+    el.muted = silent;
     if (video || audio)
       el.play()
         .then(() => {
@@ -76,14 +99,10 @@ export function Tile({
           el.muted = true;
           await el.play().catch(() => {});
         });
-    else set(false);
     return () => {
       active = false;
-      video?.removeEventListener("mute", update);
-      video?.removeEventListener("unmute", update);
-      el.srcObject = null;
     };
-  }, [stream, video, audio, local]);
+  }, [stream, video, audio, local, silent]);
 
   function startEdit() {
     setDraft(label || "");
@@ -101,7 +120,7 @@ export function Tile({
       </div>
       <video
         ref={ref}
-        muted={local}
+        muted={silent || blocked}
         playsInline
         autoPlay
         className={visible ? "" : "opacity-0"}
@@ -116,7 +135,10 @@ export function Tile({
         {mic ? <Mic size={14} /> : <MicOff size={14} />}
         {speaking && "Speaking"}
       </div>
-      {blocked && (
+      {!local && changeMix && (
+        <ParticipantVolume name={label || name} mix={mix} change={changeMix} />
+      )}
+      {blocked && !silent && (
         <button
           className="absolute z-10"
           onClick={() => {

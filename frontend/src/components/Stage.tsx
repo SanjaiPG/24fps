@@ -7,6 +7,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { Movie, type Session } from "./Movie";
+import { normalMix, type Mix } from "./ParticipantVolume";
 import { Tile } from "./Tile";
 
 const empty = new MediaStream();
@@ -33,6 +34,7 @@ export function Stage({
   const stage = useRef<HTMLDivElement>(null);
   const [width, size] = useState(Number(localStorage.rail) || 24);
   const [height, tall] = useState(Number(localStorage.screenHeight) || 0);
+  const [mixes, setMixes] = useState<Record<string, Mix>>({});
   const [reset, key] = useState(0);
   const r = s.room!,
     mePerson = r.participants.find((p) => p.id === s.me),
@@ -156,6 +158,8 @@ export function Stage({
             return (
               <Tile
                 key={person.id}
+                mix={mixes[person.id] ?? normalMix}
+                changeMix={(next) => setMixes((all) => ({ ...all, [person.id]: next }))}
                 stream={peer?.remote ?? empty}
                 tone={(idx + 1) % 6}
                 label={person.name}

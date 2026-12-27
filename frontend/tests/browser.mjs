@@ -240,6 +240,32 @@ try {
     )
     .toBeGreaterThan(0);
   await showDock(host);
+  await guest.getByLabel("Listening volume for Host renamed").click();
+  const slider = guest.getByLabel("Host renamed volume");
+  const remoteVideo = hostTile.locator("video");
+  await slider.fill("35");
+  await expect(remoteVideo).toHaveJSProperty("volume", 0.35);
+  await guest.getByLabel("Mute Host renamed for me", { exact: true }).click();
+  await expect(remoteVideo).toHaveJSProperty("muted", true);
+  await expect(host.getByTitle("Mute", { exact: true })).toBeVisible();
+  await expect(
+    guest.locator(".tile").filter({ hasText: "Third" }).locator("video"),
+  ).toHaveJSProperty("volume", 1);
+  const otherListener = third
+    .locator(".tile")
+    .filter({ hasText: "Host renamed" })
+    .locator("video");
+  await expect(otherListener).toHaveJSProperty("volume", 1);
+  await expect(otherListener).toHaveJSProperty("muted", false);
+  await guest.getByTitle("Reset layout").click();
+  await expect(remoteVideo).toHaveJSProperty("muted", true);
+  await guest.getByLabel("Listening volume for Host renamed").click();
+  await guest.getByLabel("Unmute Host renamed for me").click();
+  await expect(remoteVideo).toHaveJSProperty("volume", 0.35);
+  await expect(remoteVideo).toHaveJSProperty("muted", false);
+  await slider.press("Escape");
+  await expect(slider).toHaveCount(0);
+  await showDock(host);
   await host.getByRole("button", { name: "Pause", exact: true }).click();
   await expect(guest.getByText("Paused", { exact: true })).toBeVisible();
   await expect
