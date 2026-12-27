@@ -191,6 +191,7 @@
 .reactionCounts span {
   font-size: 16px;
 }
+.roomChat button[data-own="true"],
 .roomChat button[aria-pressed="true"],
 .roomChat .reactButton[aria-expanded="true"] {
   background: #e0382824;
@@ -200,4 +201,59 @@
   .roomChat .reactionPicker button:hover {
     transform: translateY(-3px) scale(1.15);
   }
+}
+
+.roomChat .chatSound + button {
+  margin-left: 0;
+}
+.reactionList {
+  margin: auto;
+  padding: 0;
+  width: min(334px, calc(100vw - 32px));
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: 0 18px 80px #0009;
+}
+.reactionList::backdrop {
+  background: #06060999;
+}
+.reactionFilters {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.reactionFilters button {
+  margin: 0;
+  border-radius: 30px;
+  padding: 7px 12px;
+  background: var(--surface-2);
+}
+.reactionList ul {
+  overflow: auto;
+  max-height: 45dvh;
+  padding: 0 16px;
+}
+.reactionList li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+}
+.reactionList li + li {
+  border-top: 1px solid var(--line);
+}
+.reactionList li strong {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.reactionList li span {
+  font-size: 22px;
+}
+.reactionList li button {
+  font-size: 12px;
+  padding: 4px 8px;
 }

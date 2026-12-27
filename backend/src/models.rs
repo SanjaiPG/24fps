@@ -74,7 +74,12 @@ pub enum Reaction {
     Sad,
     Thanks,
 }
-pub type Reactions = std::collections::HashMap<Uuid, Reaction>;
+#[derive(Clone, Serialize)]
+pub struct ReactionVote {
+    pub name: String,
+    pub emoji: Reaction,
+}
+pub type Reactions = std::collections::HashMap<Uuid, ReactionVote>;
 
 #[derive(Serialize)]
 pub struct ChatMessage {

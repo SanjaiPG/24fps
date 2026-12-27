@@ -35,7 +35,7 @@ export type Signal =
 export type Control = "PLAYBACK_PLAY" | "PLAYBACK_PAUSE" | "PLAYBACK_PROGRESS";
 export type Reaction = "like" | "love" | "laugh" | "wow" | "sad" | "thanks";
 export type ChatMessage = {
-  reactions: Record<string, Reaction>;
+  reactions: Record<string, {name:string;emoji:Reaction}>;
   id: string;
   sender: string;
   name: string;

@@ -93,19 +93,21 @@ try {
   react(guest, "love");
   const update = await host.read("CHAT_REACTIONS");
   assert.equal(update.message_id, reply.id);
-  assert.deepEqual(update.reactions, { [session.id]: "love" });
+  assert.deepEqual(update.reactions, {
+    [session.id]: { name: "Test", emoji: "love" },
+  });
   react(host, "love");
   assert.deepEqual((await host.read("CHAT_REACTIONS")).reactions, {
-    [session.id]: "love",
-    [hostSession.id]: "love",
+    [session.id]: { name: "Test", emoji: "love" },
+    [hostSession.id]: { name: "Test", emoji: "love" },
   });
   react(guest, "wow");
   assert.equal(
-    (await host.read("CHAT_REACTIONS")).reactions[session.id],
+    (await host.read("CHAT_REACTIONS")).reactions[session.id].emoji,
     "wow",
   );
   react(host, "love");
-  reply.reactions = { [session.id]: "wow" };
+  reply.reactions = { [session.id]: { name: "Test", emoji: "wow" } };
   assert.deepEqual(
     (await host.read("CHAT_REACTIONS")).reactions,
     reply.reactions,

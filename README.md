@@ -60,7 +60,7 @@ See [deployment and TURN](docs/deployment.md) and [automated tests and network c
 
 ### Room chat
 
-Open the speech bubble in the room controls to send a message. Choose the reply arrow beside any message to quote it, then click a quote to find its original. Use the smile button beside a message to react. Pick another emoji to switch or tap your highlighted reaction to remove it. Everyone in the room, including later arrivals, can see the most recent 100 messages. Messages are held in server memory until they roll off, the room is deleted or the service restarts. Each message is limited to 500 characters on one line.
+Open the speech bubble in the room controls to send a message. Choose the reply arrow beside any message to quote it, then click a quote to find its original. Use the smile button beside a message to react. Pick another emoji to switch. Click a count to see who reacted, filter by emoji or remove your own reaction. The chat bell toggles incoming message sounds on this browser. Everyone in the room, including later arrivals, can see the most recent 100 messages. Messages are held in server memory until they roll off, the room is deleted or the service restarts. Each message is limited to 500 characters on one line.
 
 ### Room playback and call troubleshooting
 

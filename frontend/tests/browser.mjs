@@ -107,16 +107,29 @@ try {
   };
   await showDock(guest);
   await guest.getByTitle("Room chat").click();
+  for (const page of [host, guest]) {
+    await page.evaluate(() => {
+      window.alertTones = 0;
+      const start = OscillatorNode.prototype.start;
+      OscillatorNode.prototype.start = function (...args) {
+        window.alertTones++;
+        return start.apply(this, args);
+      };
+    });
+  }
   await guest.getByLabel("Chat message").fill("Did you see that?");
   await guest.getByLabel("Chat message").press("Enter");
   await guest.getByLabel("Close chat").click();
   await showDock(host);
   await expect(host.locator(".chatTrigger sup")).toHaveText("1");
+  await expect.poll(() => host.evaluate(() => window.alertTones)).toBe(1);
+  expect(await guest.evaluate(() => window.alertTones)).toBe(0);
   await host.getByTitle("Room chat").click();
+  await host.getByTitle("Mute message sounds").click();
   await host.getByTitle("React", { exact: true }).click();
   await host.getByRole("button", { name: "love", exact: true }).click();
   await expect(host.locator(".reactionCounts button")).toHaveAttribute(
-    "aria-pressed",
+    "data-own",
     "true",
   );
   await host.getByTitle("Reply", { exact: true }).click();
@@ -126,19 +139,33 @@ try {
   await guest.getByTitle("Room chat").click();
   await expect(guest.locator(".chatQuote")).toContainText("Did you see that?");
   await expect(guest.getByText("Yes!", { exact: true })).toBeVisible();
+  expect(await guest.evaluate(() => window.alertTones)).toBe(1);
   await guest.getByLabel("love reactions: 1").click();
+  await expect(guest.locator(".reactionList li")).toHaveCount(1);
+  await expect(guest.locator(".reactionList li strong")).not.toHaveText("You");
+  await guest.getByLabel("Close reactions").click();
+  await guest.locator(".reactButton").first().click();
+  await guest.getByRole("button", { name: "love", exact: true }).click();
   await expect(guest.getByLabel("love reactions: 2")).toHaveAttribute(
-    "aria-pressed",
+    "data-own",
     "true",
   );
   await guest.locator(".reactButton").first().click();
   await guest.getByRole("button", { name: "laugh", exact: true }).click();
   await expect(guest.getByLabel("love reactions: 1")).toHaveAttribute(
-    "aria-pressed",
+    "data-own",
     "false",
   );
   await guest.getByLabel("laugh reactions: 1").click();
+  await expect(guest.locator(".reactionList li")).toHaveCount(2);
+  await guest.getByLabel("Show laugh").click();
+  await expect(guest.locator(".reactionList li strong")).toHaveText("You");
+  await guest.getByRole("button", { name: "Remove", exact: true }).click();
   await expect(guest.locator(".reactionCounts button")).toHaveCount(1);
+  await guest.getByLabel("Chat message").fill("Muted test");
+  await guest.getByLabel("Send message").click();
+  await expect(host.locator(".chatTrigger sup")).toHaveText("1");
+  expect(await host.evaluate(() => window.alertTones)).toBe(1);
   await guest.locator(".chatQuote").click();
   await expect(guest.locator(".roomChat article").first()).toBeFocused();
   await guest.getByLabel("Close chat").click();

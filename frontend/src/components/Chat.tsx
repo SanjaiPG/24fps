@@ -1,8 +1,16 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { MessageCircle, Reply, Send, SmilePlus, X } from "lucide-react";
+import {
+  Bell,
+  BellOff,
+  MessageCircle,
+  Reply,
+  Send,
+  SmilePlus,
+  X,
+} from "lucide-react";
 import type { Session } from "./Movie";
-import type { Reaction } from "../types";
+import type { ChatMessage, Reaction } from "../types";
 import "./chat.css";
 
 const emojis = {
@@ -20,12 +28,97 @@ const time = new Intl.DateTimeFormat(undefined, {
   minute: "2-digit",
 });
 
+function ReactionList({
+  message,
+  me,
+  close,
+  remove,
+}: {
+  message: ChatMessage;
+  me: string;
+  close: () => void;
+  remove: (emoji: Reaction) => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [filter, select] = useState<Reaction | null>(null);
+  const entries = Object.entries(message.reactions);
+  const active = entries.some(([, v]) => v.emoji === filter) ? filter : null;
+  useLayoutEffect(() => {
+    const el = dialog.current!;
+    el.showModal();
+    return () => el.close();
+  }, []);
+  return (
+    <dialog
+      ref={dialog}
+      className="reactionList"
+      aria-label="Message reactions"
+      onCancel={close}
+      onKeyDown={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) close();
+      }}
+    >
+      <div>
+        <header>
+          <strong>Reactions</strong>
+          <button aria-label="Close reactions" onClick={close}>
+            <X size={17} />
+          </button>
+        </header>
+        <div className="reactionFilters">
+          <button aria-pressed={!active} onClick={() => select(null)}>
+            All {entries.length}
+          </button>
+          {choices.map((emoji) => {
+            const n = entries.filter(([, v]) => v.emoji === emoji).length;
+            return (
+              n > 0 && (
+                <button
+                  key={emoji}
+                  aria-label={"Show " + emoji}
+                  aria-pressed={active === emoji}
+                  onClick={() => select(emoji)}
+                >
+                  {emojis[emoji]} {n}
+                </button>
+              )
+            );
+          })}
+        </div>
+        <ul>
+          {entries.map(([id, v]) => {
+            if (active && active !== v.emoji) return null;
+            return (
+              <li key={id}>
+                <strong>{id === me ? "You" : v.name}</strong>
+                {id === me && (
+                  <button
+                    onClick={() => {
+                      remove(v.emoji);
+                      close();
+                    }}
+                  >
+                    Remove
+                  </button>
+                )}
+                <span aria-label={v.emoji}>{emojis[v.emoji]}</span>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </dialog>
+  );
+}
+
 export function Chat({ session }: { session: Session }) {
   const { messages, me, status, send } = session;
   const [open, toggle] = useState(false);
   const [draft, type] = useState("");
   const [target, reply] = useState<string | null>(null);
   const [seen, read] = useState<string>();
+  const [details, inspect] = useState<string | null>(null);
   const [picker, pick] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const log = useRef<HTMLDivElement>(null);
@@ -62,6 +155,7 @@ export function Chat({ session }: { session: Session }) {
   }, [picker]);
 
   function close() {
+    inspect(null);
     pick(null);
     read(last?.id);
     toggle(false);
@@ -102,6 +196,21 @@ export function Chat({ session }: { session: Session }) {
             <header>
               <MessageCircle size={18} />
               <strong>Room chat</strong>
+              <button
+                className="chatSound"
+                onClick={session.toggleSound}
+                title={
+                  session.soundEnabled
+                    ? "Mute message sounds"
+                    : "Enable message sounds"
+                }
+              >
+                {session.soundEnabled ? (
+                  <Bell size={17} />
+                ) : (
+                  <BellOff size={17} />
+                )}
+              </button>
               <button aria-label="Close chat" onClick={close}>
                 <X size={17} />
               </button>
@@ -124,7 +233,7 @@ export function Chat({ session }: { session: Session }) {
                 </div>
               )}
               {messages.map((m) => {
-                const current = m.reactions?.[me];
+                const current = m.reactions?.[me]?.emoji;
                 const votes = Object.values(m.reactions ?? {});
                 function react(emoji: Reaction) {
                   if (!connected) return;
@@ -183,19 +292,17 @@ export function Chat({ session }: { session: Session }) {
                     {votes.length > 0 && (
                       <div className="reactionCounts">
                         {choices.map((emoji) => {
-                          const count = votes.filter((v) => v === emoji).length;
+                          const count = votes.filter(
+                            (v) => v.emoji === emoji,
+                          ).length;
                           return count ? (
                             <button
                               key={emoji}
-                              disabled={!connected}
-                              aria-pressed={current === emoji}
+                              data-own={current === emoji}
                               aria-label={emoji + " reactions: " + count}
-                              title={
-                                (current === emoji
-                                  ? "Remove "
-                                  : "React with ") + emoji
-                              }
-                              onClick={() => react(emoji)}
+                              aria-haspopup="dialog"
+                              title="See who reacted"
+                              onClick={() => inspect(m.id)}
                             >
                               <span>{emojis[emoji]}</span>
                               {count}
@@ -203,6 +310,14 @@ export function Chat({ session }: { session: Session }) {
                           ) : null;
                         })}
                       </div>
+                    )}
+                    {details === m.id && votes.length > 0 && (
+                      <ReactionList
+                        message={m}
+                        me={me}
+                        close={() => inspect(null)}
+                        remove={react}
+                      />
                     )}
                     {picker === m.id && (
                       <div

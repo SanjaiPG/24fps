@@ -178,10 +178,16 @@ impl Room {
                     .ok_or("Original message is no longer available")?
                     .reactions;
                 // Bound history even when many different people cycle through the room.
-                if reactions.get(&id) == Some(&emoji) {
+                if reactions.get(&id).map(|vote| vote.emoji) == Some(emoji) {
                     reactions.remove(&id);
                 } else if reactions.len() < 64 || reactions.contains_key(&id) {
-                    reactions.insert(id, emoji);
+                    reactions.insert(
+                        id,
+                        ReactionVote {
+                            name: m.person.name.clone(),
+                            emoji,
+                        },
+                    );
                 } else {
                     return Err("Reaction limit reached");
                 }

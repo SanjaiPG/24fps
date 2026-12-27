@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useChatSound } from "./useChatSound";
 import { Call } from "../services/call";
 import { Clock } from "../utils/clock";
 import type { ChatMessage, Room, Server, Send } from "../types";
@@ -7,6 +8,7 @@ import type { Sync } from "../services/sync";
 export const api = import.meta.env.VITE_API_ORIGIN || location.origin;
 
 export function useRoom(id: string, name: string, error: (s: string) => void) {
+  const {enabled: soundEnabled, toggleSound, notify} = useChatSound();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [room, setRoom] = useState<Room>();
   const [me, identify] = useState("");
@@ -87,6 +89,7 @@ export function useRoom(id: string, name: string, error: (s: string) => void) {
             );
             break;
           case "CHAT_MESSAGE":
+            if (m.message.sender !== self) notify();
             setMessages((previous) => [...previous.slice(-99), m.message]);
             break;
           case "JOINED":
@@ -206,7 +209,7 @@ export function useRoom(id: string, name: string, error: (s: string) => void) {
       ws.current?.close();
       call.dispose();
     };
-  }, [id, call, clock, error, send, sync]);
+  }, [id, call, clock, error, send, sync, notify]);
 
   function rename(next: string) {
     const clean = next.trim();
@@ -240,6 +243,8 @@ export function useRoom(id: string, name: string, error: (s: string) => void) {
   return {
     room,
     messages,
+    soundEnabled,
+    toggleSound,
     me,
     status,
     send,
