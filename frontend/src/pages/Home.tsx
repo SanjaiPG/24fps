@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { ArrowRight, Link2, Users, User } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { api } from "../hooks/useRoom";
@@ -61,6 +61,19 @@ export function Home({
     [error, warn] = useState(""),
     [joining, change] = useState(!!invite),
     [solo, setSolo] = useState(false);
+  const bodyInnerRef = useRef<HTMLDivElement>(null);
+  const [bodyHeight, setBodyHeight] = useState<number>();
+
+  useEffect(() => {
+    const el = bodyInnerRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => {
+      setBodyHeight(el.offsetHeight);
+    });
+    ro.observe(el);
+    setBodyHeight(el.offsetHeight);
+    return () => ro.disconnect();
+  }, []);
 
   useEffect(() => {
     const test = () =>
@@ -201,81 +214,91 @@ export function Home({
                   <strong>{solo ? "One seat" : "Invite only"}</strong>
                 </div>
 
-                <AnimatePresence mode="wait" initial={false}>
-                  {solo ? (
-                    <motion.div
-                      key="solo-body"
-                      className="soloTicketNote"
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -6 }}
-                      transition={{ duration: 0.16 }}
-                    >
-                      No room or camera needed. Bring friends in whenever you
-                      like.
-                    </motion.div>
-                  ) : (
-                    <motion.div
-                      key="room-body"
-                      className="ticketFields"
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -6 }}
-                      transition={{ duration: 0.16 }}
-                    >
-                      <input
-                        aria-label="Display name"
-                        placeholder="Your display name"
-                        value={name}
-                        onChange={(e) => rename(e.target.value)}
-                        maxLength={32}
-                      />
-
-                      <AnimatePresence initial={false}>
-                        {joining && (
-                          <motion.div
-                            initial={{ opacity: 0, height: 0 }}
-                            animate={{ opacity: 1, height: "auto" }}
-                            exit={{ opacity: 0, height: 0 }}
-                            transition={{ duration: 0.18 }}
-                          >
-                            <input
-                              required
-                              autoFocus
-                              aria-label="Room code"
-                              placeholder="Paste a room code or invite link"
-                              value={code}
-                              onChange={(e) => edit(e.target.value)}
-                            />
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-
-                      <div className="ticketSecondaryRow">
-                        <button
-                          type="button"
-                          className="ticketToggle"
-                          onClick={() => {
-                            change(!joining);
-                            warn("");
-                          }}
+                <div
+                  className="ticketBody"
+                  style={
+                    bodyHeight !== undefined ? { height: bodyHeight } : undefined
+                  }
+                >
+                  <div ref={bodyInnerRef}>
+                    <AnimatePresence mode="wait" initial={false}>
+                      {solo ? (
+                        <motion.div
+                          key="solo-body"
+                          className="soloTicketNote"
+                          initial={{ opacity: 0, y: 6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -6 }}
+                          transition={{ duration: 0.16 }}
                         >
-                          {joining ? (
-                            "Back"
-                          ) : (
-                            <>
-                              <Link2 size={13} />
-                              Join Room
-                            </>
-                          )}
-                        </button>
-                        <span className="ticketSerial">
-                          {error ? "" : "No account needed"}
-                        </span>
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+                          No room or camera needed. Bring friends in whenever you
+                          like.
+                        </motion.div>
+                      ) : (
+                        <motion.div
+                          key="room-body"
+                          className="ticketFields"
+                          initial={{ opacity: 0, y: 6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -6 }}
+                          transition={{ duration: 0.16 }}
+                        >
+                          <input
+                            aria-label="Display name"
+                            placeholder="Your display name"
+                            value={name}
+                            onChange={(e) => rename(e.target.value)}
+                            maxLength={32}
+                          />
+
+                          <AnimatePresence initial={false}>
+                            {joining && (
+                              <motion.div
+                                style={{ overflow: "clip" }}
+                                initial={{ opacity: 0, height: 0 }}
+                                animate={{ opacity: 1, height: "auto" }}
+                                exit={{ opacity: 0, height: 0 }}
+                                transition={{ duration: 0.2 }}
+                              >
+                                <input
+                                  required
+                                  autoFocus
+                                  aria-label="Room code"
+                                  placeholder="Paste a room code or invite link"
+                                  value={code}
+                                  onChange={(e) => edit(e.target.value)}
+                                />
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+
+                          <div className="ticketSecondaryRow">
+                            <button
+                              type="button"
+                              className="ticketToggle"
+                              onClick={() => {
+                                change(!joining);
+                                warn("");
+                              }}
+                            >
+                              {joining ? (
+                                "Back"
+                              ) : (
+                                <>
+                                  <Link2 size={13} />
+                                  Join Room
+                                </>
+                              )}
+                            </button>
+                            <span className="ticketSerial">
+                              {error ? "" : "No account needed"}
+                            </span>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                </div>
 
                 {error && (
                   <small className="ticketError" role="alert">

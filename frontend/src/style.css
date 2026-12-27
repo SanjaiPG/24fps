@@ -406,8 +406,15 @@ svg.lucide {
   background: var(--paper);
   color: #161412;
   border-radius: 12px;
-  overflow: hidden;
+  overflow: clip;
   position: relative;
+}
+
+.ticketBody {
+  overflow: clip;
+  padding: 2px;
+  margin: -2px;
+  transition: height 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ticketMain {
