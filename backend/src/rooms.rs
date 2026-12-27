@@ -36,6 +36,7 @@ impl Room {
                         id: host,
                         name: "Host".into(),
                         online: false,
+                        mic: false,
                     },
                     token,
                     connection: Uuid::nil(),
@@ -102,6 +103,7 @@ impl Room {
                     id: Uuid::new_v4(),
                     name: String::new(),
                     online: false,
+                    mic: false,
                 },
                 token: Uuid::new_v4(),
                 connection: conn,
@@ -114,6 +116,7 @@ impl Room {
         m.connection = conn;
         m.person.name = name;
         m.person.online = true;
+        m.person.mic = false;
         send(
             &tx,
             &Output::Joined {
@@ -238,6 +241,17 @@ impl Room {
                     self.history.pop_front();
                 }
                 self.history.push_back(message);
+            }
+            MicState { enabled } => {
+                if m.person.mic != enabled {
+                    self.members
+                        .iter_mut()
+                        .find(|member| member.connection == conn)
+                        .ok_or(DENIED)?
+                        .person
+                        .mic = enabled;
+                    self.broadcast(Output::MicState { id, enabled }, None);
+                }
             }
             Rename { name } => {
                 validate_name(&name)?;

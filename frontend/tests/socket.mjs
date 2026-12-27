@@ -46,12 +46,25 @@ try {
     guest = await join({ id: a.id });
   const session = await guest.read("JOINED");
   const hostSession = await host.read("JOINED");
+  guest.send({ type: "MIC_STATE", enabled: true });
+  assert.deepEqual(await host.read("MIC_STATE"), {
+    type: "MIC_STATE",
+    id: session.id,
+    enabled: true,
+  });
+  guest.send({ type: "MIC_STATE", id: hostSession.id, enabled: false });
+  assert.equal((await guest.read("ERROR")).message, "Invalid message");
   const extras = [];
   for (let i = 0; i < 4; i++) {
     const x = await join({ id: a.id });
     await x.read("JOINED");
+    const roster = (await x.read("ROOM_STATE")).participants;
+    assert.equal(roster.find((p) => p.id === session.id).mic, true);
     extras.push(x);
   }
+  guest.send({ type: "MIC_STATE", enabled: false });
+  assert.equal((await host.read("MIC_STATE")).enabled, false);
+  assert(!other.inbox.some((m) => m.type === "MIC_STATE"));
   const third = await join({ id: a.id });
   assert.equal((await third.read("ERROR")).message, "Room full");
   const media = { kind: "movie", id: 42, episode: 1, season: 1 };

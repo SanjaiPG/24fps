@@ -140,6 +140,7 @@ export function Stage({
           <Tile
             stream={s.call.local}
             local
+            mic={!!mePerson?.mic}
             tone={0}
             label={myName}
             name={
@@ -166,6 +167,7 @@ export function Stage({
                     ? (peer?.pc?.connectionState ?? "connecting")
                     : "away")
                 }
+                mic={person.mic}
                 online={person.online}
               />
             );

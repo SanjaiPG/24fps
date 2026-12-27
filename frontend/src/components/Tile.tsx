@@ -1,5 +1,13 @@
 import { useRef, useEffect, useState } from "react";
-import { Volume2, GripHorizontal, Pencil, Check } from "lucide-react";
+import { useSpeaking } from "../hooks/useSpeaking";
+import {
+  Mic,
+  MicOff,
+  Volume2,
+  GripHorizontal,
+  Pencil,
+  Check,
+} from "lucide-react";
 
 function initials(raw: string) {
   const clean = raw.trim();
@@ -17,6 +25,7 @@ export function Tile({
   label,
   tone = 0,
   online,
+  mic,
   onRename,
 }: {
   stream: MediaStream;
@@ -25,6 +34,7 @@ export function Tile({
   label?: string;
   tone?: number;
   online: boolean;
+  mic: boolean;
   onRename?: (next: string) => boolean;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
@@ -38,6 +48,12 @@ export function Tile({
     [visible, show] = useState(false);
   const video = stream.getVideoTracks()[0],
     audio = stream.getAudioTracks()[0];
+  const speaking = useSpeaking(mic ? audio : undefined);
+  const micLabel = speaking
+    ? "Speaking"
+    : mic
+      ? "Microphone on"
+      : "Microphone muted";
 
   useEffect(() => {
     const el = ref.current!;
@@ -79,7 +95,7 @@ export function Tile({
   }
 
   return (
-    <div className="tile" style={{ height }}>
+    <div className={speaking ? "tile isSpeaking" : "tile"} style={{ height }}>
       <div className={`tileAvatar tone${tone}`} aria-hidden="true">
         {initials(label || name)}
       </div>
@@ -91,6 +107,15 @@ export function Tile({
         className={visible ? "" : "opacity-0"}
         style={{ transform: local ? "scaleX(-1)" : undefined }}
       />
+      <div
+        className={mic ? "micBadge" : "micBadge muted"}
+        role="img"
+        title={micLabel}
+        aria-label={(label || name) + " · " + micLabel}
+      >
+        {mic ? <Mic size={14} /> : <MicOff size={14} />}
+        {speaking && "Speaking"}
+      </div>
       {blocked && (
         <button
           className="absolute z-10"

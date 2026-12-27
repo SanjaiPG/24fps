@@ -205,7 +205,14 @@ try {
     )
     .toBeGreaterThan(0);
   await showDock(host);
+  const hostTile = guest.locator(".tile").filter({ hasText: "Host renamed" });
+  await expect(hostTile.locator(".micBadge.muted")).toBeVisible();
   await host.getByTitle("Enable microphone").click();
+  await expect(hostTile.locator(".micBadge:not(.muted)")).toBeVisible();
+  await expect(hostTile.getByTitle("Speaking")).toBeVisible({ timeout: 12000 });
+  await expect(
+    host.locator(".tile").first().getByTitle("Speaking"),
+  ).toBeVisible({ timeout: 12000 });
   await expect
     .poll(
       () =>
@@ -251,6 +258,8 @@ try {
   await expect(guest.getByText("Direct", { exact: true })).toBeVisible();
   await showDock(host);
   await host.getByTitle("Mute", { exact: true }).click();
+  await expect(hostTile.locator(".micBadge.muted")).toHaveCount(1);
+  await expect(hostTile.getByTitle("Speaking")).toHaveCount(0);
   await host.getByTitle("Camera off").click();
   await expect
     .poll(() =>

@@ -16,6 +16,9 @@ pub enum Input {
         text: String,
         reply_to: Option<Uuid>,
     },
+    MicState {
+        enabled: bool,
+    },
     Rename {
         name: String,
     },
@@ -96,6 +99,7 @@ pub struct Person {
     pub id: Uuid,
     pub name: String,
     pub online: bool,
+    pub mic: bool,
 }
 #[derive(Serialize)]
 #[serde(tag = "type", rename_all = "SCREAMING_SNAKE_CASE")]
@@ -121,6 +125,10 @@ pub enum Output<'a> {
     },
     ParticipantJoined {
         id: Uuid,
+    },
+    MicState {
+        id: Uuid,
+        enabled: bool,
     },
     ParticipantLeft {
         id: Uuid,

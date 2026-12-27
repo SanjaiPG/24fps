@@ -25,6 +25,25 @@ export function useRoom(id: string, name: string, error: (s: string) => void) {
   const [call] = useState(
     () => new Call(send, () => render((i) => i + 1), error),
   );
+  const microphone = call.local.getAudioTracks()[0];
+  useEffect(() => {
+    if (status !== "Connected") return;
+    if (!microphone) {
+      send({type:"MIC_STATE",enabled:false});
+      return;
+    }
+    const publish = () => send({
+      type: "MIC_STATE",
+      enabled: microphone.enabled && !microphone.muted && microphone.readyState === "live",
+    });
+    publish();
+    microphone.addEventListener("mute", publish);
+    microphone.addEventListener("unmute", publish);
+    return () => {
+      microphone.removeEventListener("mute", publish);
+      microphone.removeEventListener("unmute", publish);
+    };
+  }, [microphone, status, send]);
   const [only, setOnly] = useState(localStorage.stun === "yes");
   call.only = only;
 
@@ -79,6 +98,14 @@ export function useRoom(id: string, name: string, error: (s: string) => void) {
         if ("now" in m)
           clock.observe(m.now, m.type === "PONG" ? m.at : undefined);
         switch (m.type) {
+          case "MIC_STATE":
+            setRoom((r) => r && {
+              ...r,
+              participants: r.participants.map((p) =>
+                p.id === m.id ? {...p, mic: m.enabled} : p,
+              ),
+            });
+            break;
           case "CHAT_REACTIONS":
             setMessages((previous) =>
               previous.map((message) =>

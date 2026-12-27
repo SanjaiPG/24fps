@@ -22,7 +22,7 @@ export type Playback = {
   timestamp: number;
   revision: number;
 };
-export type Person = { id: string; name: string; online: boolean };
+export type Person = { id: string; name: string; online: boolean; mic: boolean };
 export type Room = {
   host: string;
   participants: Person[];
@@ -44,6 +44,7 @@ export type ChatMessage = {
   reply_to: string | null;
 };
 export type Client =
+  | { type: "MIC_STATE"; enabled: boolean }
   | { type: "CHAT_REACT"; message_id: string; emoji: Reaction }
   | { type: "CHAT_SEND"; text: string; reply_to: string | null }
   | {type:"RENAME";name:string}
@@ -54,6 +55,7 @@ export type Client =
   | { type: "PLAYBACK_SYNC" | "LEAVE_ROOM" };
 export type Send = (m: Client) => void;
 export type Server =
+  | { type: "MIC_STATE"; id: string; enabled: boolean }
   | { type: "CHAT_REACTIONS"; message_id: string; reactions: ChatMessage["reactions"] }
   | (Signal & { peer: string })
   | ({ type: "ROOM_STATE"; now: number } & Room)
