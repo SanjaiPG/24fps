@@ -113,6 +113,12 @@ try {
   await showDock(host);
   await expect(host.locator(".chatTrigger sup")).toHaveText("1");
   await host.getByTitle("Room chat").click();
+  await host.getByTitle("React", { exact: true }).click();
+  await host.getByRole("button", { name: "love", exact: true }).click();
+  await expect(host.locator(".reactionCounts button")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await host.getByTitle("Reply", { exact: true }).click();
   await host.getByLabel("Chat message").fill("Yes!");
   await host.getByLabel("Send message").click();
@@ -120,6 +126,19 @@ try {
   await guest.getByTitle("Room chat").click();
   await expect(guest.locator(".chatQuote")).toContainText("Did you see that?");
   await expect(guest.getByText("Yes!", { exact: true })).toBeVisible();
+  await guest.getByLabel("love reactions: 1").click();
+  await expect(guest.getByLabel("love reactions: 2")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await guest.locator(".reactButton").first().click();
+  await guest.getByRole("button", { name: "laugh", exact: true }).click();
+  await expect(guest.getByLabel("love reactions: 1")).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  await guest.getByLabel("laugh reactions: 1").click();
+  await expect(guest.locator(".reactionCounts button")).toHaveCount(1);
   await guest.locator(".chatQuote").click();
   await expect(guest.locator(".roomChat article").first()).toBeFocused();
   await guest.getByLabel("Close chat").click();

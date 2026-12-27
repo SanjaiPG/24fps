@@ -33,7 +33,9 @@ export type Signal =
   | { type: "ICE_CANDIDATE"; candidate: RTCIceCandidateInit }
   | { type: "CALL_READY" };
 export type Control = "PLAYBACK_PLAY" | "PLAYBACK_PAUSE" | "PLAYBACK_PROGRESS";
+export type Reaction = "like" | "love" | "laugh" | "wow" | "sad" | "thanks";
 export type ChatMessage = {
+  reactions: Record<string, Reaction>;
   id: string;
   sender: string;
   name: string;
@@ -42,6 +44,7 @@ export type ChatMessage = {
   reply_to: string | null;
 };
 export type Client =
+  | { type: "CHAT_REACT"; message_id: string; emoji: Reaction }
   | { type: "CHAT_SEND"; text: string; reply_to: string | null }
   | {type:"RENAME";name:string}
   | (Signal & { peer: string })
@@ -51,6 +54,7 @@ export type Client =
   | { type: "PLAYBACK_SYNC" | "LEAVE_ROOM" };
 export type Send = (m: Client) => void;
 export type Server =
+  | { type: "CHAT_REACTIONS"; message_id: string; reactions: ChatMessage["reactions"] }
   | (Signal & { peer: string })
   | ({ type: "ROOM_STATE"; now: number } & Room)
   | { type: "CHAT_MESSAGE"; message: ChatMessage }

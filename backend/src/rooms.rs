@@ -170,6 +170,30 @@ impl Room {
         let tx = m.tx.as_ref().unwrap();
         use Input::*;
         match input {
+            ChatReact { message_id, emoji } => {
+                let reactions = &mut self
+                    .history
+                    .iter_mut()
+                    .find(|entry| entry.id == message_id)
+                    .ok_or("Original message is no longer available")?
+                    .reactions;
+                // Bound history even when many different people cycle through the room.
+                if reactions.get(&id) == Some(&emoji) {
+                    reactions.remove(&id);
+                } else if reactions.len() < 64 || reactions.contains_key(&id) {
+                    reactions.insert(id, emoji);
+                } else {
+                    return Err("Reaction limit reached");
+                }
+                let reactions = reactions.clone();
+                self.broadcast(
+                    Output::ChatReactions {
+                        message_id,
+                        reactions: &reactions,
+                    },
+                    None,
+                );
+            }
             ChatSend { text, reply_to } => {
                 let text = text.trim();
                 if text.is_empty()
@@ -195,6 +219,7 @@ impl Room {
                     return Err("Please wait a few seconds before sending again");
                 }
                 let message = ChatMessage {
+                    reactions: Default::default(),
                     id: Uuid::new_v4(),
                     sender: id,
                     name: m.person.name.clone(),

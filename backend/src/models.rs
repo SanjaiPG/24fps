@@ -8,6 +8,10 @@ pub enum Input {
         name: String,
         token: Option<Uuid>,
     },
+    ChatReact {
+        message_id: Uuid,
+        emoji: Reaction,
+    },
     ChatSend {
         text: String,
         reply_to: Option<Uuid>,
@@ -60,8 +64,21 @@ pub struct Candidate {
     pub sdp_m_line_index: Option<u16>,
     pub username_fragment: Option<String>,
 }
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Reaction {
+    Like,
+    Love,
+    Laugh,
+    Wow,
+    Sad,
+    Thanks,
+}
+pub type Reactions = std::collections::HashMap<Uuid, Reaction>;
+
 #[derive(Serialize)]
 pub struct ChatMessage {
+    pub reactions: Reactions,
     pub id: Uuid,
     pub sender: Uuid,
     pub name: String,
@@ -78,6 +95,10 @@ pub struct Person {
 #[derive(Serialize)]
 #[serde(tag = "type", rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum Output<'a> {
+    ChatReactions {
+        message_id: Uuid,
+        reactions: &'a Reactions,
+    },
     ChatMessage {
         message: &'a ChatMessage,
     },

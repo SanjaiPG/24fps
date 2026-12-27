@@ -77,6 +77,15 @@ export function useRoom(id: string, name: string, error: (s: string) => void) {
         if ("now" in m)
           clock.observe(m.now, m.type === "PONG" ? m.at : undefined);
         switch (m.type) {
+          case "CHAT_REACTIONS":
+            setMessages((previous) =>
+              previous.map((message) =>
+                message.id === m.message_id
+                  ? { ...message, reactions: m.reactions }
+                  : message,
+              ),
+            );
+            break;
           case "CHAT_MESSAGE":
             setMessages((previous) => [...previous.slice(-99), m.message]);
             break;

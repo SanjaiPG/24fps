@@ -88,6 +88,33 @@ try {
   const reply = (await guest.read("CHAT_MESSAGE")).message;
   assert.equal(reply.reply_to, original.id);
   assert.equal(reply.sender, hostSession.id);
+  const react = (client, emoji) =>
+    client.send({ type: "CHAT_REACT", message_id: reply.id, emoji });
+  react(guest, "love");
+  const update = await host.read("CHAT_REACTIONS");
+  assert.equal(update.message_id, reply.id);
+  assert.deepEqual(update.reactions, { [session.id]: "love" });
+  react(host, "love");
+  assert.deepEqual((await host.read("CHAT_REACTIONS")).reactions, {
+    [session.id]: "love",
+    [hostSession.id]: "love",
+  });
+  react(guest, "wow");
+  assert.equal(
+    (await host.read("CHAT_REACTIONS")).reactions[session.id],
+    "wow",
+  );
+  react(host, "love");
+  reply.reactions = { [session.id]: "wow" };
+  assert.deepEqual(
+    (await host.read("CHAT_REACTIONS")).reactions,
+    reply.reactions,
+  );
+  react(other, "love");
+  assert.match((await other.read("ERROR")).message, /Original message/);
+  assert(!other.inbox.some((m) => m.type === "CHAT_REACTIONS"));
+  react(guest, "invalid");
+  assert.equal((await guest.read("ERROR")).message, "Invalid message");
   other.send({ type: "CHAT_SEND", text: "test", reply_to: original.id });
   assert.match((await other.read("ERROR")).message, /Original message/);
   assert(!other.inbox.some((m) => m.type === "CHAT_MESSAGE"));
