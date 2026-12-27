@@ -771,6 +771,26 @@ svg.lucide {
   pointer-events: none;
 }
 
+/* Subtle legal disclaimer bottom-left above the marquee */
+.homeDisclaimer {
+  position: fixed;
+  left: 26px;
+  right: 340px;
+  bottom: 58px;
+  z-index: 10;
+  margin: 0;
+  max-width: 560px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: rgba(245, 243, 239, 0.44);
+  pointer-events: none;
+}
+
+.homeDisclaimer strong {
+  font-weight: 600;
+  color: rgba(245, 243, 239, 0.62);
+}
+
 /* Prominent GitHub profile & repo pills above the marquee */
 .homeCredits {
   position: fixed;
@@ -1713,6 +1733,18 @@ label.row {
   color: var(--ink);
 }
 
+.settingsDisclaimer {
+  margin: -4px 4px 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.settingsDisclaimer strong {
+  color: var(--ink-dim);
+  font-weight: 600;
+}
+
 .tabs {
   border-bottom: 1px solid var(--line);
   gap: 0;
@@ -2006,13 +2038,21 @@ dd.bad { color: #f87171; }
     right: 16px;
   }
 
+  .homeDisclaimer {
+    position: static;
+    max-width: none;
+    padding: 0 18px 10px;
+    font-size: 10.5px;
+    text-align: center;
+  }
+
   .homeCredits {
     display: none;
   }
 
   .landingBody {
     align-items: flex-end;
-    padding: 0 18px 22px;
+    padding: 0 18px 12px;
   }
 
   .homeTitle {

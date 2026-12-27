@@ -5,6 +5,8 @@ import { api } from "../hooks/useRoom";
 
 export const GITHUB_PROFILE = "https://github.com/SanjaiPG";
 export const GITHUB_REPO = "https://github.com/SanjaiPG/us";
+export const DISCLAIMER =
+  "24fps does not host or store any content — we only aggregate publicly available metadata and third-party links.";
 
 export function GitHubIcon({ size = 14 }: { size?: number }) {
   return (
@@ -301,6 +303,10 @@ export function Home({
           </form>
         </motion.div>
       </div>
+
+      <p className="homeDisclaimer">
+        <strong>Disclaimer:</strong> {DISCLAIMER}
+      </p>
 
       <div className="homeCredits">
         <a

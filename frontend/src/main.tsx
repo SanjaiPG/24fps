@@ -25,6 +25,7 @@ import {
   Home,
   Brand,
   GitHubIcon,
+  DISCLAIMER,
   GITHUB_PROFILE,
   GITHUB_REPO,
 } from "./pages/Home";
@@ -684,6 +685,9 @@ function App() {
                     Source on GitHub
                   </a>
                 </div>
+                <p className="settingsDisclaimer">
+                  <strong>Disclaimer:</strong> {DISCLAIMER}
+                </p>
               </>
             )}
           </motion.div>
