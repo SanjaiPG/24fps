@@ -23,7 +23,7 @@ import {
   GITHUB_PROFILE,
   GITHUB_REPO,
 } from "../pages/Home";
-import { Deck, parseLink } from "../services/sources";
+import { Deck, cine, parseLink } from "../services/sources";
 import { selection, type Category } from "../services/search";
 import type { Media } from "../types";
 
@@ -102,6 +102,9 @@ export function Solo({
     const deck = new Deck(root.current, {
       ready: () => {
         deck.quality(currentQuality.current);
+        if (media && cine(media)) {
+          deck.action("play");
+        }
         setStatus("Ready");
       },
       emit: (e) => {

@@ -12,6 +12,7 @@ export function useRoom(id: string, name: string, error: (s: string) => void) {
   const [status, setStatus] = useState("Connecting");
   const [, render] = useState(0);
   const sync = useRef<Sync | null>(null);
+  const selectedRevision = useRef<number | null>(null);
   const ws = useRef<WebSocket | null>(null);
   const nameRef = useRef(name);
   const [clock] = useState(() => new Clock());
@@ -37,6 +38,7 @@ export function useRoom(id: string, name: string, error: (s: string) => void) {
 
   useEffect(() => {
     if (!id) return;
+    selectedRevision.current = null;
     let quit = false,
       attempt = 0,
       retry: number,
@@ -119,6 +121,17 @@ export function useRoom(id: string, name: string, error: (s: string) => void) {
           case "PONG":
             break;
           case "PLAYBACK_SYNC":
+            if (
+              m.actor === self &&
+              m.playback.media &&
+              m.playback.position === 0 &&
+              !m.playback.playing &&
+              m.seek &&
+              JSON.stringify(sync.current?.p?.media) !==
+                JSON.stringify(m.playback.media)
+            ) {
+              selectedRevision.current = m.playback.revision;
+            }
             if (
               JSON.stringify(sync.current?.p?.media) ===
               JSON.stringify(m.playback.media)
@@ -217,6 +230,7 @@ export function useRoom(id: string, name: string, error: (s: string) => void) {
     call,
     clock,
     sync,
+    selectedRevision,
     leave,
     rename,
     only,

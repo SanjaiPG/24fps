@@ -48,7 +48,16 @@ try {
         loads++,
         r.fulfill({
           contentType: "text/html",
-          body: '<script>onmessage=e=>{if(e.data.type==="CINELITE_CMD") parent.postMessage({type:"CINELITE_PLAYER_STATE",playing:e.data.action==="play"},"http://localhost:5173")}</script>',
+          // Model a player which starts listening after the iframe load event.
+          body: `<script>
+            let ready=false;
+            const report=playing=>{
+              parent.postMessage({type:"CINELITE_PLAYER_STATE",playing},"http://localhost:5173")
+              if(playing) setTimeout(()=>parent.postMessage({type:"CINELITE_PLAYBACK_PROGRESS",mediaId:157336,currentTime:0.2,duration:500},"http://localhost:5173"),200)
+            };
+            onmessage=e=>{if(ready && e.data.type==="CINELITE_CMD")report(e.data.action==="play")};
+            setTimeout(()=>{ready=true;report(false)},200)
+          </script>`,
         })
       ),
     );
@@ -60,10 +69,11 @@ try {
     .filter({ hasText: "Interstellar" })
     .click();
   await expect.poll(() => loads).toBe(1);
+  await expect(host.getByText("Playing", { exact: true })).toBeVisible();
   await host.getByTitle("Settings").click();
   await host.getByLabel("Movie starting quality").selectOption("480p");
   await host.getByLabel("Close", { exact: true }).click();
-  await expect(host.getByText("Ready", { exact: true })).toBeVisible();
+  await expect(host.getByText("Playing", { exact: true })).toBeVisible();
   expect(loads).toBe(1);
   loads = 0;
   await host.goto("http://localhost:5173");
@@ -74,12 +84,19 @@ try {
     .locator(".results button")
     .filter({ hasText: "Interstellar" })
     .click();
+  await expect(
+    host.getByRole("button", { name: "Pause", exact: true }),
+  ).toBeVisible();
+  await host.getByRole("button", { name: "Pause", exact: true }).click();
+  await expect(host.getByText("Paused", { exact: true })).toBeVisible();
   await guest.goto(host.url());
   await guest.getByText("Join Room").click();
   await expect(guest.locator(".roomBarLeft strong")).toHaveText("Interstellar");
   await third.goto(host.url());
   await third.getByLabel("Display name").fill("Third");
-  await expect(third.getByLabel("Room code")).toHaveValue(new URL(host.url()).pathname.split("/").pop())
+  await expect(third.getByLabel("Room code")).toHaveValue(
+    new URL(host.url()).pathname.split("/").pop(),
+  );
   await third.getByText("Join Room").click();
   await expect(third.locator(".roomBarLeft strong")).toHaveText("Interstellar");
   await expect.poll(() => loads).toBe(3);

@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { Sync } from "../services/sync";
-import { Deck, parseLink } from "../services/sources";
+import { Deck, cine, parseLink } from "../services/sources";
 import { selection, type Category } from "../services/search";
 import type { useRoom } from "../hooks/useRoom";
 import type { Media } from "../types";
@@ -77,8 +77,12 @@ export function Movie({
     sync.allowed = allowed;
     sync.host = r.host === s.me;
     sync.quality = quality;
-    if (sync.p !== p) sync.apply(p);
-  }, [s.sync, allowed, r.host, s.me, quality, p, file, external, local]);
+    if (sync.p !== p) {
+      const start = !!p.media && cine(p.media) && allowed && s.selectedRevision.current === p.revision;
+      s.selectedRevision.current = null;
+      sync.apply(p, start);
+    }
+  }, [s.sync, s.selectedRevision, allowed, r.host, s.me, quality, p, file, external, local]);
 
   return (
     <section className="movie">

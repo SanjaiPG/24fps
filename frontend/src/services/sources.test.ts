@@ -151,3 +151,48 @@ it("sends the latest host sample before resync and debounces clicks", () => {
     vi.useRealTimers();
   }
 });
+
+it("starts the selected movie without advancing the room during buffering", () => {
+  vi.useFakeTimers();
+  vi.stubGlobal("window", globalThis);
+  try {
+    const { sync, p, player, send } = setup(false);
+    sync.allowed = true;
+    const selected = {
+      ...p,
+      playing: false,
+      position: 0,
+      revision: 2,
+      media: { ...p.media!, id: 13 },
+    };
+    sync.apply(selected, true);
+    sync.ready();
+    expect(player.action).toHaveBeenCalledWith("play");
+    sync.accept({ type: "state", playing: true });
+    const progress = (t: number) =>
+      sync.accept({
+        type: "progress",
+        value: {
+          mediaId: 13,
+          currentTime: t,
+          duration: 100,
+          updatedAt: Date.now(),
+          progress: t,
+          completed: false,
+        },
+      });
+    progress(0);
+    vi.advanceTimersByTime(9000);
+    expect(send).not.toHaveBeenCalled();
+    progress(1.2);
+    expect(send).toHaveBeenCalledExactlyOnceWith({
+      type: "PLAYBACK_PLAY",
+      position: 1.2,
+      revision: 2,
+    });
+    sync.destroy();
+  } finally {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  }
+});

@@ -23,6 +23,7 @@ export class Sync {
   correction?: number;
   private resume?: number;
   private lastReady = 0;
+  private startingRevision?: number;
   private progressAt = -Infinity;
   private lastJump = -Infinity;
   private lastCorrection = -Infinity;
@@ -187,6 +188,7 @@ export class Sync {
   }
   load(m: Media, t: number) {
     this.destroy();
+    this.startingRevision = undefined;
     this.lastLoad = Date.now();
     this.progressAt = -Infinity;
     this.loadReported = false;
@@ -211,11 +213,14 @@ export class Sync {
       this.sample(t);
     }
     this.player.quality(this.quality);
+    if (this.startingRevision !== undefined && this.running) return;
     this.command();
   }
   command() {
     if (!this.p) return;
-    const playing = this.p.playing;
+    const playing =
+      this.p.playing ||
+      (this.allowed && this.startingRevision === this.p.revision);
     this.guard = Date.now() + (this.player.seek ? 400 : 1600);
     this.awaitingState = true;
     this.player.action(playing ? "play" : "pause");
@@ -245,8 +250,15 @@ export class Sync {
       this.lastCorrection = -Infinity;
       this.lastRequest = -Infinity;
       this.load(p.media, t);
+      // Only a newly selected movie starts locally. Guests and reconnects
+      // follow the room, whose clock stays stopped during initial buffering.
+      if (self && this.allowed && !p.playing)
+        this.startingRevision = p.revision;
       return;
     }
+    if (this.startingRevision !== p.revision || !this.allowed)
+      this.startingRevision = undefined;
+    if (this.startingRevision !== undefined) return;
     if (manual) {
       clearTimeout(this.timer);
       clearTimeout(this.correction);
@@ -324,6 +336,12 @@ export class Sync {
     if (data.type === "state") {
       this.sample(this.local());
       this.running = data.playing;
+      if (this.startingRevision === p.revision && this.allowed) {
+        // The provider can report playing while it is still resolving a
+        // source at 0:00. Don't start the shared timeline on intent alone.
+        if (data.playing) this.status("Starting…");
+        return;
+      }
       if (this.resume !== undefined) return;
       clearTimeout(this.timer);
       if (this.running === p.playing) {
@@ -358,6 +376,14 @@ export class Sync {
       jump = Math.abs(this.local() - t);
     this.sample(t);
     this.progressAt = now;
+    if (this.startingRevision === p.revision && this.allowed) {
+      if (this.running && t > 0 && !data.value.completed) {
+        clearTimeout(this.check);
+        this.startingRevision = undefined;
+        this.send({ type: "PLAYBACK_PLAY", position: t, revision: p.revision });
+      }
+      return;
+    }
     if (
       !this.loadReported &&
       this.lastReady &&

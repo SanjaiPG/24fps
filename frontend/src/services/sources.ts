@@ -71,6 +71,9 @@ export class Deck implements Player {
   private release = () => {};
   private control?: (playing: boolean) => void;
   private playing = false;
+  private waitingForPlay = false;
+  private retried = false;
+  private playerResponded = false;
   position?: () => number;
   seek?: (seconds: number) => void;
   constructor(el: HTMLElement, hooks: Hooks) {
@@ -83,20 +86,37 @@ export class Deck implements Player {
     this.release = () => {};
     this.root.replaceChildren();
     this.embedded = undefined;
+    this.waitingForPlay = false;
+    this.retried = false;
+    this.playerResponded = false;
     this.control = undefined;
     this.position = undefined;
     this.seek = undefined;
     this.playing = false;
   }
   receive(event: MessageEvent, media: Media) {
-    return this.embedded?.receive(event, media);
+    const message = this.embedded?.receive(event, media);
+    // The iframe document can finish loading before the player listens for
+    // commands. Retry once on its first state report, never on later pauses.
+    if (message?.type === "state") {
+      this.playing = message.playing;
+      if (message.playing) this.waitingForPlay = false;
+      else if (!this.playerResponded && this.waitingForPlay && !this.retried) {
+        this.retried = true;
+        this.embedded?.action("play");
+      }
+      this.playerResponded = true;
+    }
+    return message;
   }
   quality(q: string) {
     this.embedded?.quality(q);
   }
   action(a: "play" | "pause" | "toggle") {
-    if (this.embedded) this.embedded.action(a);
-    else this.control?.(a === "toggle" ? !this.playing : a === "play");
+    if (this.embedded) {
+      this.waitingForPlay = a === "play";
+      this.embedded.action(a);
+    } else this.control?.(a === "toggle" ? !this.playing : a === "play");
   }
   load(m: Media, t: number) {
     this.destroy();
