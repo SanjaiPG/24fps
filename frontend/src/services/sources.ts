@@ -137,7 +137,7 @@ export class Deck implements Player {
     };
     if (cine(m)) {
       const frame = document.createElement("iframe");
-      frame.title = "CineLite player";
+      frame.setAttribute("aria-label", m.title || "Video player");
       frame.allow =
         "autoplay; fullscreen; encrypted-media; picture-in-picture; presentation";
       frame.referrerPolicy = "no-referrer";

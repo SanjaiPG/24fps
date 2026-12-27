@@ -408,7 +408,7 @@ function App() {
                       {cine(m) && (
                         <button
                           className="barBtn"
-                          title="Reload CineLite at the room time"
+                          title="Reload player at the room time"
                           onClick={() => s.sync.current?.jump()}
                         >
                           Jump ↗
