@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { api } from "../hooks/useRoom";
 
 export const GITHUB_PROFILE = "https://github.com/SanjaiPG";
-export const GITHUB_REPO = "https://github.com/SanjaiPG/us";
+export const GITHUB_REPO = "https://github.com/SanjaiPG/24fps";
 export const DISCLAIMER =
   "24fps does not host or store any content — we only aggregate publicly available metadata and third-party links.";
 
