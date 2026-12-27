@@ -13,6 +13,7 @@ import {
   PhoneOff,
   X,
   Activity,
+  ChevronRight,
   Film,
   Plus,
   Play,
@@ -287,6 +288,7 @@ function App() {
       <label className="row">
         <input
           type="checkbox"
+          className="switch"
           checked={s.only}
           onChange={(e) => s.stun(e.target.checked)}
         />
@@ -523,7 +525,9 @@ function App() {
             initial={{ opacity: 0, y: 12, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            className="panel"
+            className={
+              !diag && modal === "settings" ? "panel settingsPanel" : "panel"
+            }
             onClick={(e) => e.stopPropagation()}
           >
             <button className="close" aria-label="Close" onClick={close}>
@@ -546,148 +550,216 @@ function App() {
               />
             ) : (
               <>
-                <h2>Settings</h2>
-                <div className="settingGroup">
-                  <form
-                    className="renameForm"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      if (s.rename(nameDraft)) notify("Display name updated");
-                    }}
-                  >
-                    <label>
-                      Display name
-                      <div className="row">
+                <div className="settingsHeader">
+                  <div>
+                    <h2>Settings</h2>
+                    <p>Profile, devices, and room preferences</p>
+                  </div>
+                </div>
+
+                <div className="settingsBody">
+                  <div className="settingsSection">
+                    <span className="settingsEyebrow">Profile & layout</span>
+                    <div className="settingsRow">
+                      <div className="settingsMeta">
+                        <strong>Display name</strong>
+                        <small>Shown to everyone in the room</small>
+                      </div>
+                      <form
+                        className="settingsNameForm"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          if (s.rename(nameDraft))
+                            notify("Display name updated");
+                        }}
+                      >
                         <input
+                          aria-label="Display name"
                           value={nameDraft}
                           maxLength={32}
                           onChange={(e) => setNameDraft(e.target.value)}
                           placeholder="Your display name"
                         />
-                        <button type="submit">Save</button>
+                        <button
+                          type="submit"
+                          disabled={
+                            !nameDraft.trim() || nameDraft.trim() === myName
+                          }
+                        >
+                          Save
+                        </button>
+                      </form>
+                    </div>
+
+                    <div className="settingsRow">
+                      <div className="settingsMeta">
+                        <strong>Dock size</strong>
+                        <small>Scale the floating bottom bar</small>
                       </div>
-                    </label>
-                  </form>
-                </div>
+                      <div className="settingsSliderWrap">
+                        <input
+                          aria-label="Dock size"
+                          type="range"
+                          min="75"
+                          max="145"
+                          value={scale}
+                          style={{ "--fill": sliderFill } as CSSProperties}
+                          onChange={(e) => {
+                            scaleTo(+e.target.value);
+                            localStorage.scale = e.target.value;
+                          }}
+                        />
+                        <span className="settingsValueChip">{scale}%</span>
+                      </div>
+                    </div>
+                  </div>
 
-                <div className="settingGroup">
-                  <label>
-                    Dock size · {scale}%
-                    <input
-                      type="range"
-                      min="75"
-                      max="145"
-                      value={scale}
-                      style={{ "--fill": sliderFill } as CSSProperties}
-                      onChange={(e) => {
-                        scaleTo(+e.target.value);
-                        localStorage.scale = e.target.value;
-                      }}
-                    />
-                  </label>
-                </div>
-
-                <div className="settingGroup">
-                  {(["video", "audio"] as const).map((k) => (
-                    <label key={k}>
-                      {k === "video" ? "Camera" : "Microphone"}
-                      <select
-                        value={selected[k]}
-                        onChange={(e) => {
-                          const v = e.target.value;
-                          select({ ...selected, [k]: v });
-                          if (k === "video" ? video : audio) device(k, true, v);
-                        }}
-                      >
-                        <option value="">System default</option>
-                        {devices
-                          .filter((d) => d.kind === k + "input" && d.deviceId)
-                          .map((d, i) => (
-                            <option key={d.deviceId} value={d.deviceId}>
-                              {d.label || k + " " + (i + 1)}
+                  <div className="settingsSection">
+                    <span className="settingsEyebrow">Audio & video</span>
+                    <div className="settingsGrid">
+                      {(["video", "audio"] as const).map((k) => (
+                        <label className="settingsField" key={k}>
+                          {k === "video" ? "Camera" : "Microphone"}
+                          <select
+                            value={selected[k]}
+                            onChange={(e) => {
+                              const v = e.target.value;
+                              select({ ...selected, [k]: v });
+                              if (k === "video" ? video : audio)
+                                device(k, true, v);
+                            }}
+                          >
+                            <option value="">System default</option>
+                            {devices
+                              .filter(
+                                (d) => d.kind === k + "input" && d.deviceId,
+                              )
+                              .map((d, i) => (
+                                <option key={d.deviceId} value={d.deviceId}>
+                                  {d.label || k + " " + (i + 1)}
+                                </option>
+                              ))}
+                          </select>
+                        </label>
+                      ))}
+                      <label className="settingsField">
+                        Camera quality
+                        <select
+                          value={height}
+                          onChange={(e) => {
+                            resize(+e.target.value);
+                            if (video)
+                              device(
+                                "video",
+                                true,
+                                selected.video,
+                                +e.target.value,
+                              );
+                          }}
+                        >
+                          {[240, 360, 480, 720].map((x) => (
+                            <option value={x} key={x}>
+                              {x}p
                             </option>
                           ))}
-                      </select>
+                        </select>
+                      </label>
+                      <label className="settingsField">
+                        Movie starting quality
+                        <select
+                          value={quality}
+                          onChange={(e) => {
+                            setQuality(e.target.value);
+                            s.sync.current?.player.quality(e.target.value);
+                          }}
+                        >
+                          {["480p", "720p", "1080p"].map((q) => (
+                            <option key={q}>{q}</option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="settingsSection">
+                    <span className="settingsEyebrow">Room & network</span>
+                    <label
+                      className={
+                        "settingsRow settingsToggleRow " +
+                        (!host ? "isDisabled" : "")
+                      }
+                    >
+                      <div className="settingsMeta">
+                        <strong>
+                          Everyone can control playback
+                          {!host && (
+                            <span className="settingsBadge">Host only</span>
+                          )}
+                        </strong>
+                        <small>Allow guests to play, pause, and seek</small>
+                      </div>
+                      <input
+                        type="checkbox"
+                        className="switch"
+                        disabled={!host}
+                        checked={!!r?.shared}
+                        onChange={(e) =>
+                          s.send({ type: "CONTROLS", shared: e.target.checked })
+                        }
+                      />
                     </label>
-                  ))}
-                  <div className="row">
-                    <label className="grow">
-                      Camera quality
-                      <select
-                        value={height}
-                        onChange={(e) => {
-                          resize(+e.target.value);
-                          if (video)
-                            device(
-                              "video",
-                              true,
-                              selected.video,
-                              +e.target.value,
-                            );
-                        }}
-                      >
-                        {[240, 360, 480, 720].map((x) => (
-                          <option value={x} key={x}>
-                            {x}p
-                          </option>
-                        ))}
-                      </select>
+
+                    <label className="settingsRow settingsToggleRow">
+                      <div className="settingsMeta">
+                        <strong>STUN only</strong>
+                        <small>
+                          Force direct P2P instead of relay (restarts call)
+                        </small>
+                      </div>
+                      <input
+                        type="checkbox"
+                        className="switch"
+                        checked={s.only}
+                        onChange={(e) => s.stun(e.target.checked)}
+                      />
                     </label>
-                    <label className="grow">
-                      Movie starting quality
-                      <select
-                        value={quality}
-                        onChange={(e) => {
-                          setQuality(e.target.value);
-                          s.sync.current?.player.quality(e.target.value);
-                        }}
-                      >
-                        {["480p", "720p", "1080p"].map((q) => (
-                          <option key={q}>{q}</option>
-                        ))}
-                      </select>
-                    </label>
+
+                    <button
+                      className="settingsActionRow"
+                      onClick={() => {
+                        open("");
+                        history.pushState({}, "", "/diagnostics");
+                        diagnose(true);
+                      }}
+                    >
+                      <span className="settingsActionLeft">
+                        <span className="settingsActionIcon">
+                          <Activity size={15} />
+                        </span>
+                        <span className="settingsMeta">
+                          <strong>Connection diagnostics</strong>
+                          <small>Live WebRTC route, signal, and latency</small>
+                        </span>
+                      </span>
+                      <ChevronRight size={16} className="settingsChevron" />
+                    </button>
                   </div>
                 </div>
 
-                <div className="settingGroup">
-                  <label className="row">
-                    <input
-                      type="checkbox"
-                      disabled={!host}
-                      checked={!!r?.shared}
-                      onChange={(e) =>
-                        s.send({ type: "CONTROLS", shared: e.target.checked })
-                      }
-                    />
-                    Everyone can control playback
-                  </label>
-                  {toggle}
+                <div className="settingsFooter">
+                  <div className="settingsLinks">
+                    <a href={GITHUB_PROFILE} target="_blank" rel="noreferrer">
+                      GitHub · SanjaiPG
+                    </a>
+                    <a href={GITHUB_REPO} target="_blank" rel="noreferrer">
+                      <GitHubIcon size={13} />
+                      Source on GitHub
+                    </a>
+                  </div>
+                  <p className="settingsDisclaimer">
+                    <strong>Disclaimer:</strong> {DISCLAIMER}
+                  </p>
                 </div>
-
-                <button
-                  onClick={() => {
-                    open("");
-                    history.pushState({}, "", "/diagnostics");
-                    diagnose(true);
-                  }}
-                >
-                  <Activity />
-                  Connection diagnostics
-                </button>
-
-                <div className="settingsLinks">
-                  <a href={GITHUB_PROFILE} target="_blank" rel="noreferrer">
-                    GitHub · SanjaiPG
-                  </a>
-                  <a href={GITHUB_REPO} target="_blank" rel="noreferrer">
-                    <GitHubIcon size={13} />
-                    Source on GitHub
-                  </a>
-                </div>
-                <p className="settingsDisclaimer">
-                  <strong>Disclaimer:</strong> {DISCLAIMER}
-                </p>
               </>
             )}
           </motion.div>

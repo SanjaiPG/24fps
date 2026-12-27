@@ -1713,13 +1713,318 @@ label.row {
   border-radius: 14px;
 }
 
+/* Clean Pill Toggle Switch */
+input[type="checkbox"].switch {
+  width: 38px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.12);
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease;
+}
+
+input[type="checkbox"].switch::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 16px;
+  height: 16px;
+  border: none;
+  border-radius: 50%;
+  background: #f5f3ef;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  transform: translateX(0);
+  transition:
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.18s ease;
+}
+
+input[type="checkbox"].switch:checked {
+  background: var(--red);
+  border-color: var(--red);
+}
+
+input[type="checkbox"].switch:checked::after {
+  transform: translateX(16px);
+  background: #fff;
+}
+
+/* Redesigned Settings Sheet — Hairline Sections, No Nested Boxes */
+.panel.settingsPanel {
+  width: min(580px, 94vw);
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  background: #131316;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 18px;
+  box-shadow: 0 36px 96px rgba(0, 0, 0, 0.78);
+}
+
+.settingsPanel .close {
+  top: 20px;
+  right: 20px;
+}
+
+.settingsHeader {
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.settingsHeader h2 {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  margin: 0;
+}
+
+.settingsHeader p {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.settingsBody {
+  padding: 4px 24px 16px;
+  overflow-y: auto;
+  max-height: calc(90dvh - 160px);
+  display: flex;
+  flex-direction: column;
+}
+
+.settingsSection {
+  padding: 15px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.settingsSection + .settingsSection {
+  border-top: 1px solid var(--line-soft);
+}
+
+.settingsEyebrow {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(245, 243, 239, 0.42);
+}
+
+.settingsRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.settingsMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.settingsMeta strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+.settingsMeta small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.settingsBadge {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--muted);
+}
+
+.settingsNameForm {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  width: min(268px, 56%);
+  flex: none;
+}
+
+.settingsNameForm input {
+  height: 36px;
+  padding: 0 11px;
+  font-size: 13.5px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid var(--line);
+}
+
+.settingsNameForm input:focus-visible {
+  outline: none;
+  border-color: rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.settingsNameForm button {
+  height: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 9px;
+  flex: none;
+  background: var(--paper);
+  color: #141416;
+  border-color: transparent;
+}
+
+.settingsNameForm button:hover:not(:disabled) {
+  background: #fff;
+}
+
+.settingsNameForm button:disabled {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--muted);
+  opacity: 1;
+}
+
+.settingsSliderWrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(268px, 56%);
+  flex: none;
+}
+
+.settingsSliderWrap input[type="range"] {
+  flex: 1;
+}
+
+.settingsValueChip {
+  min-width: 46px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.settingsGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.settingsField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-dim);
+}
+
+.settingsField select,
+.settingsCompactSelect {
+  height: 37px;
+  padding: 0 32px 0 11px;
+  font-size: 13px;
+  border-radius: 9px;
+  background-color: rgba(255, 255, 255, 0.045);
+  border-color: var(--line);
+}
+
+.settingsCompactSelect {
+  min-width: 112px;
+}
+
+label.settingsToggleRow {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  cursor: pointer;
+  padding: 2px 0;
+  text-align: left;
+}
+
+label.settingsToggleRow.isDisabled {
+  cursor: not-allowed;
+  opacity: 0.68;
+}
+
+.settingsActionRow {
+  width: 100%;
+  margin-top: 2px;
+  padding: 10px 12px;
+  justify-content: space-between;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--line-soft);
+  text-align: left;
+  white-space: normal;
+}
+
+.settingsActionRow:hover {
+  background: rgba(255, 255, 255, 0.075);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.settingsActionLeft {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.settingsActionIcon {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: rgba(224, 56, 40, 0.14);
+  color: #f4776a;
+}
+
+.settingsChevron {
+  color: var(--muted);
+  flex: none;
+}
+
+.settingsFooter {
+  padding: 13px 24px 16px;
+  background: rgba(255, 255, 255, 0.02);
+  border-top: 1px solid var(--line-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
 .settingsLinks {
   display: flex;
   justify-content: space-between;
   align-items: center;
   font-size: 12px;
   color: var(--muted);
-  padding: 2px 4px 0;
 }
 
 .settingsLinks a {
@@ -1734,7 +2039,7 @@ label.row {
 }
 
 .settingsDisclaimer {
-  margin: -4px 4px 0;
+  margin: 0;
   font-size: 11px;
   line-height: 1.45;
   color: var(--muted);
@@ -1743,6 +2048,30 @@ label.row {
 .settingsDisclaimer strong {
   color: var(--ink-dim);
   font-weight: 600;
+}
+
+@media (max-width: 560px) {
+  .settingsHeader,
+  .settingsBody,
+  .settingsFooter {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+
+  .settingsRow:not(.settingsToggleRow) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .settingsNameForm,
+  .settingsSliderWrap {
+    width: 100%;
+  }
+
+  .settingsGrid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .tabs {

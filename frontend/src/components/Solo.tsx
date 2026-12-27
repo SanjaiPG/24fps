@@ -15,7 +15,13 @@ import {
   Upload,
 } from "lucide-react";
 import { motion } from "framer-motion";
-import { Brand, GitHubIcon, GITHUB_PROFILE, GITHUB_REPO } from "../pages/Home";
+import {
+  Brand,
+  GitHubIcon,
+  DISCLAIMER,
+  GITHUB_PROFILE,
+  GITHUB_REPO,
+} from "../pages/Home";
 import { Deck, parseLink } from "../services/sources";
 import {
   search,
@@ -311,7 +317,7 @@ export function Solo({
             initial={{ opacity: 0, y: 12, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            className="panel"
+            className={modal === "settings" ? "panel settingsPanel" : "panel"}
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -323,45 +329,70 @@ export function Solo({
             </button>
             {modal === "settings" ? (
               <>
-                <h2>Settings</h2>
-                <div className="settingGroup">
-                  <label>
-                    Dock size · {scale}%
-                    <input
-                      type="range"
-                      min="75"
-                      max="145"
-                      value={scale}
-                      style={{ "--fill": sliderFill } as CSSProperties}
-                      onChange={(e) => {
-                        setScale(+e.target.value);
-                        localStorage.scale = e.target.value;
-                      }}
-                    />
-                  </label>
-                  <label>
-                    Movie starting quality
-                    <select
-                      value={quality}
-                      onChange={(e) => {
-                        setQuality(e.target.value);
-                        deckRef.current?.quality(e.target.value);
-                      }}
-                    >
-                      {["480p", "720p", "1080p"].map((q) => (
-                        <option key={q}>{q}</option>
-                      ))}
-                    </select>
-                  </label>
+                <div className="settingsHeader">
+                  <div>
+                    <h2>Settings</h2>
+                    <p>Solo playback and dock preferences</p>
+                  </div>
                 </div>
-                <div className="settingsLinks">
-                  <a href={GITHUB_PROFILE} target="_blank" rel="noreferrer">
-                    GitHub · SanjaiPG
-                  </a>
-                  <a href={GITHUB_REPO} target="_blank" rel="noreferrer">
-                    <GitHubIcon size={13} />
-                    Source on GitHub
-                  </a>
+                <div className="settingsBody">
+                  <div className="settingsSection">
+                    <span className="settingsEyebrow">Playback & layout</span>
+                    <div className="settingsRow">
+                      <div className="settingsMeta">
+                        <strong>Dock size</strong>
+                        <small>Scale the floating bottom bar</small>
+                      </div>
+                      <div className="settingsSliderWrap">
+                        <input
+                          aria-label="Dock size"
+                          type="range"
+                          min="75"
+                          max="145"
+                          value={scale}
+                          style={{ "--fill": sliderFill } as CSSProperties}
+                          onChange={(e) => {
+                            setScale(+e.target.value);
+                            localStorage.scale = e.target.value;
+                          }}
+                        />
+                        <span className="settingsValueChip">{scale}%</span>
+                      </div>
+                    </div>
+                    <div className="settingsRow">
+                      <div className="settingsMeta">
+                        <strong>Movie starting quality</strong>
+                        <small>Preferred resolution for embeds</small>
+                      </div>
+                      <select
+                        aria-label="Movie starting quality"
+                        className="settingsCompactSelect"
+                        value={quality}
+                        onChange={(e) => {
+                          setQuality(e.target.value);
+                          deckRef.current?.quality(e.target.value);
+                        }}
+                      >
+                        {["480p", "720p", "1080p"].map((q) => (
+                          <option key={q}>{q}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                </div>
+                <div className="settingsFooter">
+                  <div className="settingsLinks">
+                    <a href={GITHUB_PROFILE} target="_blank" rel="noreferrer">
+                      GitHub · SanjaiPG
+                    </a>
+                    <a href={GITHUB_REPO} target="_blank" rel="noreferrer">
+                      <GitHubIcon size={13} />
+                      Source on GitHub
+                    </a>
+                  </div>
+                  <p className="settingsDisclaimer">
+                    <strong>Disclaimer:</strong> {DISCLAIMER}
+                  </p>
                 </div>
               </>
             ) : (
