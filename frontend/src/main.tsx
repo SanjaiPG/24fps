@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef, useCallback, type CSSProperties } from "react";
-import { RelaySettings } from "./components/RelaySettings";
 import { createRoot } from "react-dom/client";
 import {
   Video,
@@ -685,8 +684,6 @@ function App() {
 
                   <div className="settingsSection">
                     <span className="settingsEyebrow">Room & network</span>
-                    <RelaySettings call={s.call} />
-
                     <label className="settingsRow settingsToggleRow">
                       <div className="settingsMeta">
                         <strong>STUN only</strong>

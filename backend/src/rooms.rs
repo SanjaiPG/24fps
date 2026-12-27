@@ -80,7 +80,7 @@ impl Room {
         conn: Uuid,
         tx: Sender<String>,
         now: u64,
-        turn: &Option<(String, String)>,
+        turn: &Option<crate::config::TurnConfig>,
     ) -> Check<Uuid> {
         if now >= self.expires {
             return Err("Room expired");

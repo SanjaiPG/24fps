@@ -83,7 +83,7 @@ pub enum Output<'a> {
 }
 #[derive(Serialize)]
 pub struct Turn {
-    pub urls: String,
+    pub urls: Vec<String>,
     pub username: String,
     pub credential: String,
 }

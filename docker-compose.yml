@@ -7,6 +7,8 @@ services:
       ORIGINS: ${ORIGINS:-http://localhost:3000}
       ROOM_TTL_SECONDS: ${ROOM_TTL_SECONDS:-21600}
       TURN_URL: ${TURN_URL:-}
+      TURN_USERNAME: ${TURN_USERNAME:-}
+      TURN_PASSWORD: ${TURN_PASSWORD:-}
       TURN_SECRET: ${TURN_SECRET:-}
     restart: unless-stopped
     read_only: true

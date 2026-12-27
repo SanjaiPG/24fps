@@ -40,6 +40,8 @@ A Docker web service on Render can host the backend using the root Dockerfile. S
 
 ## Optional relay
 
+For static ExpressTURN credentials, configure TURN_URL=turn:YOUR_ASSIGNED_HOST:3478, TURN_USERNAME and TURN_PASSWORD on the backend. Leave TURN_SECRET unset. Redeploy and reconnect with STUN only disabled. Inspect the selected path in room diagnostics. Any user able to create or join a room can read these reusable credentials, so limit access and monitor quota.
+
 Default ICE configuration uses only Google and Cloudflare STUN. A working HTTPS site or successful STUN gathering cannot guarantee two-device connectivity. For restrictive networks, self-host coturn with a public address, a trusted certificate for its hostname, a realm, use-auth-secret, static-auth-secret matching TURN_SECRET, tls-listening-port=443, and a reachable UDP relay port range. Use a separate IP from HTTPS when both bind 443. Set TURN_URL=turns:turn.example.org:443?transport=tcp and a random TURN_SECRET of at least 32 characters on the Rust server only. Configure quotas and deny internal, loopback and multicast peer ranges. Relay consumes bandwidth and may cost money.
 
 The backend issues time-limited HMAC credentials scoped by participant ID on join. Keep the server clock synchronized. The client can see its temporary credential. A relay forwards encrypted WebRTC packets, never the movie. All participants should enable STUN-only mode to exclude relay. A network that only permits HTTP proxies may still prevent calls.
