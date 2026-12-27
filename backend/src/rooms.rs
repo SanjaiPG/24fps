@@ -19,6 +19,7 @@ pub struct Room {
     pub members: Vec<Member>,
     host: Uuid,
     playback: Playback,
+    history: std::collections::VecDeque<ChatMessage>,
     pub expires: u64,
 }
 pub fn send(tx: &Sender<String>, msg: &Output) {
@@ -43,6 +44,7 @@ impl Room {
                 }],
                 host,
                 playback: Playback::default(),
+                history: Default::default(),
                 expires: now.saturating_add(ttl.saturating_mul(1000)),
             },
             token,
@@ -115,6 +117,7 @@ impl Room {
         send(
             &tx,
             &Output::Joined {
+                history: &self.history,
                 id,
                 token: m.token,
                 turn: signaling::credentials(turn, id, self.expires),
@@ -167,6 +170,44 @@ impl Room {
         let tx = m.tx.as_ref().unwrap();
         use Input::*;
         match input {
+            ChatSend { text, reply_to } => {
+                let text = text.trim();
+                if text.is_empty()
+                    || text.chars().count() > 500
+                    || text.chars().any(char::is_control)
+                {
+                    return Err("Send 1 to 500 characters on one line");
+                }
+                if reply_to
+                    .is_some_and(|target| !self.history.iter().any(|entry| entry.id == target))
+                {
+                    return Err("Original message is no longer available");
+                }
+                if self
+                    .history
+                    .iter()
+                    .rev()
+                    .take_while(|entry| now.saturating_sub(entry.at) < 5000)
+                    .filter(|entry| entry.sender == id)
+                    .count()
+                    >= 8
+                {
+                    return Err("Please wait a few seconds before sending again");
+                }
+                let message = ChatMessage {
+                    id: Uuid::new_v4(),
+                    sender: id,
+                    name: m.person.name.clone(),
+                    text: text.to_owned(),
+                    at: now,
+                    reply_to,
+                };
+                self.broadcast(Output::ChatMessage { message: &message }, None);
+                if self.history.len() == 100 {
+                    self.history.pop_front();
+                }
+                self.history.push_back(message);
+            }
             Rename { name } => {
                 validate_name(&name)?;
                 self.members

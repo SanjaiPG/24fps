@@ -1,0 +1,151 @@
+.chatTrigger {
+  position: relative;
+}
+.chatTrigger sup {
+  position: absolute;
+  top: -3px;
+  right: -2px;
+  background: var(--red);
+  color: white;
+  border-radius: 12px;
+  padding: 0 4px;
+  font: 600 10px/16px var(--font);
+  min-width: 16px;
+}
+.roomChat {
+  position: fixed;
+  z-index: 32;
+  right: 20px;
+  bottom: 88px;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: min(350px, calc(100vw - 24px));
+  height: min(510px, calc(100dvh - 110px));
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 18px 70px #0008;
+  overflow: hidden;
+  isolation: isolate;
+}
+.roomChat header,
+.chatMeta,
+.chatCompose,
+.chatReply {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.roomChat header {
+  padding: 10px 14px 10px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.roomChat button {
+  margin-left: auto;
+  background: transparent;
+  border: 0;
+  padding: 8px;
+  color: var(--ink-dim);
+  flex-shrink: 0;
+}
+.roomChat button:hover {
+  color: var(--ink);
+  background: #ffffff10;
+}
+.roomChat [role="log"] {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 8px;
+}
+.chatEmpty {
+  height: 100%;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 7px;
+  text-align: center;
+}
+.chatEmpty small,
+.chatEmpty svg,
+.chatMeta time {
+  color: var(--ink-dim);
+}
+.roomChat article {
+  padding: 3px 10px 9px;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.roomChat article:focus {
+  background: #ffffff0c;
+  outline: 1px solid var(--line);
+}
+.roomChat article p {
+  white-space: pre-wrap;
+  line-height: 1.45;
+}
+.chatMeta strong {
+  font-size: 13px;
+}
+.chatMeta time {
+  font-size: 11px;
+  white-space: nowrap;
+}
+.roomChat .chatQuote,
+.chatReply {
+  border-left: 2px solid var(--red);
+  background: var(--surface-2);
+  padding: 6px 9px;
+  margin: 0 0 6px;
+  border-radius: 3px 8px 8px 3px;
+  font-size: 12px;
+}
+.roomChat .chatQuote,
+.chatReply div,
+.chatMeta strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+  text-align: left;
+}
+.roomChat .chatQuote b {
+  margin-right: 4px;
+}
+.roomChat form {
+  border-top: 1px solid var(--line);
+  padding: 12px;
+}
+.chatCompose {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  padding: 4px;
+  border-radius: 14px;
+}
+.chatCompose input {
+  background: none;
+  flex: 1;
+  border: 0;
+  padding: 7px;
+}
+.chatCompose button:not(:disabled) {
+  background: var(--paper);
+  color: var(--bg);
+}
+@media (max-width: 660px) {
+  .roomChat {
+    right: 12px;
+    bottom: 12px;
+    width: calc(100vw - 24px);
+    height: min(62dvh, 490px);
+  }
+  .chatCompose input {
+    font-size: 16px;
+  }
+  .dock:has(.chatTrigger) button {
+    min-width: 2.3em;
+    padding: 0 0.44em;
+  }
+}

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback, type CSSProperties } from "react";
+import { Chat } from "./components/Chat";
 import { createRoot } from "react-dom/client";
 import {
   Video,
@@ -472,6 +473,7 @@ function App() {
               >
                 <Maximize />
               </button>
+              {r && <Chat key={id} session={s} />}
               <button title="Settings" onClick={() => open("settings")}>
                 <Settings />
               </button>

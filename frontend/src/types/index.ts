@@ -33,7 +33,16 @@ export type Signal =
   | { type: "ICE_CANDIDATE"; candidate: RTCIceCandidateInit }
   | { type: "CALL_READY" };
 export type Control = "PLAYBACK_PLAY" | "PLAYBACK_PAUSE" | "PLAYBACK_PROGRESS";
+export type ChatMessage = {
+  id: string;
+  sender: string;
+  name: string;
+  text: string;
+  at: number;
+  reply_to: string | null;
+};
 export type Client =
+  | { type: "CHAT_SEND"; text: string; reply_to: string | null }
   | {type:"RENAME";name:string}
   | (Signal & { peer: string })
   | { type: Control; position: number; revision: number }
@@ -44,7 +53,8 @@ export type Send = (m: Client) => void;
 export type Server =
   | (Signal & { peer: string })
   | ({ type: "ROOM_STATE"; now: number } & Room)
-  | { type: "JOINED"; id: string; token: string; turn: RTCIceServer | null }
+  | { type: "CHAT_MESSAGE"; message: ChatMessage }
+  | { type: "JOINED"; history: ChatMessage[]; id: string; token: string; turn: RTCIceServer | null }
   | { type: "PONG"; at: number; now: number }
   | { type: "ERROR"; message: string }
   | {

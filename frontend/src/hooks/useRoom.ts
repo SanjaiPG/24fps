@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Call } from "../services/call";
 import { Clock } from "../utils/clock";
-import type { Room, Server, Send } from "../types";
+import type { ChatMessage, Room, Server, Send } from "../types";
 import type { Sync } from "../services/sync";
 
 export const api = import.meta.env.VITE_API_ORIGIN || location.origin;
 
 export function useRoom(id: string, name: string, error: (s: string) => void) {
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [room, setRoom] = useState<Room>();
   const [me, identify] = useState("");
   const [status, setStatus] = useState("Connecting");
@@ -76,7 +77,11 @@ export function useRoom(id: string, name: string, error: (s: string) => void) {
         if ("now" in m)
           clock.observe(m.now, m.type === "PONG" ? m.at : undefined);
         switch (m.type) {
+          case "CHAT_MESSAGE":
+            setMessages((previous) => [...previous.slice(-99), m.message]);
+            break;
           case "JOINED":
+            setMessages(m.history ?? []);
             attempt = 0;
             self = m.id;
             identify(self);
@@ -216,6 +221,7 @@ export function useRoom(id: string, name: string, error: (s: string) => void) {
     sessionStorage.removeItem(id);
     sessionStorage.removeItem("room");
     call.dispose();
+    setMessages([]);
     setRoom(undefined);
     identify("");
     setStatus("Connecting");
@@ -224,6 +230,7 @@ export function useRoom(id: string, name: string, error: (s: string) => void) {
 
   return {
     room,
+    messages,
     me,
     status,
     send,

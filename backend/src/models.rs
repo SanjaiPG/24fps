@@ -4,19 +4,53 @@ use uuid::Uuid;
 #[derive(Deserialize, Debug)]
 #[serde(tag = "type", rename_all = "SCREAMING_SNAKE_CASE", deny_unknown_fields)]
 pub enum Input {
-    JoinRoom { name: String, token: Option<Uuid> },
-    Rename { name: String },
+    JoinRoom {
+        name: String,
+        token: Option<Uuid>,
+    },
+    ChatSend {
+        text: String,
+        reply_to: Option<Uuid>,
+    },
+    Rename {
+        name: String,
+    },
     LeaveRoom,
-    Ping { at: u64 },
-    PlaybackPlay { revision: u64, position: f64 },
-    PlaybackPause { revision: u64, position: f64 },
-    PlaybackProgress { revision: u64, position: f64 },
+    Ping {
+        at: u64,
+    },
+    PlaybackPlay {
+        revision: u64,
+        position: f64,
+    },
+    PlaybackPause {
+        revision: u64,
+        position: f64,
+    },
+    PlaybackProgress {
+        revision: u64,
+        position: f64,
+    },
     PlaybackSync,
-    MediaChanged { revision: u64, media: Media },
-    WebrtcOffer { peer: Uuid, sdp: String },
-    WebrtcAnswer { peer: Uuid, sdp: String },
-    IceCandidate { peer: Uuid, candidate: Candidate },
-    CallReady { peer: Uuid },
+    MediaChanged {
+        revision: u64,
+        media: Media,
+    },
+    WebrtcOffer {
+        peer: Uuid,
+        sdp: String,
+    },
+    WebrtcAnswer {
+        peer: Uuid,
+        sdp: String,
+    },
+    IceCandidate {
+        peer: Uuid,
+        candidate: Candidate,
+    },
+    CallReady {
+        peer: Uuid,
+    },
 }
 #[derive(Serialize, Deserialize, Debug)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -25,6 +59,15 @@ pub struct Candidate {
     pub sdp_mid: Option<String>,
     pub sdp_m_line_index: Option<u16>,
     pub username_fragment: Option<String>,
+}
+#[derive(Serialize)]
+pub struct ChatMessage {
+    pub id: Uuid,
+    pub sender: Uuid,
+    pub name: String,
+    pub text: String,
+    pub at: u64,
+    pub reply_to: Option<Uuid>,
 }
 #[derive(Serialize, Clone)]
 pub struct Person {
@@ -35,7 +78,11 @@ pub struct Person {
 #[derive(Serialize)]
 #[serde(tag = "type", rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum Output<'a> {
+    ChatMessage {
+        message: &'a ChatMessage,
+    },
     Joined {
+        history: &'a std::collections::VecDeque<ChatMessage>,
         id: Uuid,
         token: Uuid,
         turn: Option<Turn>,

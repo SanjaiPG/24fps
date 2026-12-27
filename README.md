@@ -58,6 +58,10 @@ Native Rust reads process variables, for example `$env:ROOM_TTL_SECONDS = '14400
 
 See [deployment and TURN](docs/deployment.md) and [automated tests and network checklist](docs/testing.md). The application code is MIT licensed. The license grants no rights to third-party content.
 
+### Room chat
+
+Open the speech bubble in the room controls to send a message. Choose the reply arrow beside any message to quote it, then click a quote to find its original. Everyone in the room, including later arrivals, can see the most recent 100 messages. Messages are held in server memory until they roll off, the room is deleted or the service restarts. Each message is limited to 500 characters on one line.
+
 ### Room playback and call troubleshooting
 
 Only the host can change the room timeline or media. Guest resync affects only that device. A closed connection disappears from the roster when the server detects it. The slot stays reserved for two minutes for reconnection unless the member explicitly leaves.
