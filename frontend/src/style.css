@@ -824,10 +824,19 @@ svg.lucide {
   padding: 8px;
   display: flex;
   flex-direction: column;
+  transition: padding-bottom 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.watch.dockOpen {
+  padding-bottom: 70px;
 }
 
 .watch.wide {
   padding: 6px;
+}
+
+.watch.wide.dockOpen {
+  padding-bottom: 68px;
 }
 
 .stage {
@@ -1852,6 +1861,10 @@ dd.bad { color: #f87171; }
 
   .roomBarRight {
     display: none;
+  }
+
+  .watch.hasMedia.dockOpen {
+    padding-bottom: 112px;
   }
 }
 

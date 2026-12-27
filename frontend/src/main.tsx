@@ -290,10 +290,15 @@ function App() {
       </label>
     );
 
+    const barOpen = !!(id && (dockShown || keepBar));
+
     content = (
       <main
         className={
-          "watch " + (wide ? "wide " : "") + (hasMedia ? "hasMedia" : "")
+          "watch " +
+          (wide ? "wide " : "") +
+          (hasMedia ? "hasMedia " : "") +
+          (barOpen ? "dockOpen" : "")
         }
       >
       <Brand className="roomBrand" />

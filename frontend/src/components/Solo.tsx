@@ -158,8 +158,16 @@ export function Solo({
 
   const sliderFill = ((scale - 75) / (145 - 75)) * 100 + "%";
 
+  const barOpen = dockShown || keepBar;
+
   return (
-    <main className={"watch soloWatch " + (media ? "hasMedia" : "")}>
+    <main
+      className={
+        "watch soloWatch " +
+        (media ? "hasMedia " : "") +
+        (barOpen ? "dockOpen" : "")
+      }
+    >
       <Brand className="roomBrand" />
 
       <div className="stage layout2">
