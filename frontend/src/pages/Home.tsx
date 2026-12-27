@@ -50,13 +50,16 @@ export function Home({
   enterSolo,
 }: {
   invite: string;
-  enter: (id: string, name: string) => void;
+  enter: (id: string, name: string, create: boolean) => void;
   enterSolo: () => void;
 }) {
   const [checked, setChecked] = useState(false),
     [online, set] = useState(true),
     [code, edit] = useState(invite),
-    [name, rename] = useState(sessionStorage.displayName || ""),
+    [name, rename] = useState(() => {
+      const saved = sessionStorage.displayName || "";
+      return saved === "Host" || saved === "Guest" ? "" : saved;
+    }),
     [busy, wait] = useState(false),
     [error, warn] = useState(""),
     [joining, change] = useState(!!invite),
@@ -113,7 +116,7 @@ export function Home({
         sessionStorage.setItem(id, data.token);
       } else if (!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id))
         throw Error("Paste a valid room code or invitation link.");
-      enter(id, name.trim() || (create ? "Host" : "Guest"));
+      enter(id, name.trim(), create);
     } catch (e) {
       warn((e as Error).message);
       wait(false);

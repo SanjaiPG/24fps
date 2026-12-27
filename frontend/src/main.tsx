@@ -52,8 +52,9 @@ function App() {
   );
   const currentInvite =
     location.pathname.match(/^\/room\/([a-f0-9-]{36})\/?$/i)?.[1] ?? "";
+  const [defaultName, setDefaultName] = useState("Guest");
   const [note, notify] = useState("");
-  const s = useRoom(id, sessionStorage.displayName || "Guest", notify);
+  const s = useRoom(id, sessionStorage.displayName || defaultName, notify);
   const { room: r, call: c } = s;
   const [modal, open] = useState(""),
     [layout, move] = useState(0),
@@ -80,7 +81,7 @@ function App() {
   const myName =
     r?.participants.find((p) => p.id === s.me)?.name ||
     sessionStorage.displayName ||
-    "Guest";
+    defaultName;
 
   const p = r?.playback;
   const m = p?.media ?? null;
@@ -217,7 +218,7 @@ function App() {
         }
         onUpgrade={(roomId, token, media, soloFile) => {
           sessionStorage.setItem(roomId, token);
-          sessionStorage.displayName = sessionStorage.displayName || "Host";
+          setDefaultName("Host");
           pendingMedia.current = media;
           if (soloFile) setFile(soloFile);
           triggerMask(() => {
@@ -232,9 +233,11 @@ function App() {
     content = (
       <Home
         invite={currentInvite}
-        enter={(key, name) =>
+        enter={(key, name, create) =>
           triggerMask(() => {
-            sessionStorage.displayName = name;
+            setDefaultName(create ? "Host" : "Guest");
+            if (name) sessionStorage.displayName = name;
+            else sessionStorage.removeItem("displayName");
             history.replaceState({}, "", "/room/" + key);
             join(key);
           })
