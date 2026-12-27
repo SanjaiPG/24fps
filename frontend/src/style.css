@@ -394,10 +394,9 @@ svg.lucide {
   font-weight: 400;
 }
 
-/* Perforated Admission Ticket */
+/* Perforated Admission Ticket (box-shadow instead of filter: drop-shadow for silky 60/120fps) */
 .ticketWrap {
   max-width: 500px;
-  filter: drop-shadow(0 24px 50px rgba(0, 0, 0, 0.55));
 }
 
 .ticket {
@@ -408,13 +407,7 @@ svg.lucide {
   border-radius: 12px;
   overflow: clip;
   position: relative;
-}
-
-.ticketBody {
-  overflow: clip;
-  padding: 2px;
-  margin: -2px;
-  transition: height 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 24px 52px rgba(0, 0, 0, 0.58);
 }
 
 .ticketMain {
@@ -451,28 +444,47 @@ svg.lucide {
   box-shadow: 0 0 8px rgba(224, 56, 40, 0.65);
 }
 
-/* Ticket Together / Solo morphing switch */
+/* Pure CSS GPU sliding Together / Solo switch */
 .modeSwitch {
-  display: inline-flex;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   align-items: center;
-  gap: 2px;
   padding: 2px;
   border-radius: 999px;
   background: rgba(22, 20, 18, 0.08);
 }
 
+.modeThumb {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 2px;
+  width: calc(50% - 2px);
+  border-radius: 999px;
+  background: #161412;
+  transform: translateX(0);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.modeSwitch.isSolo .modeThumb {
+  transform: translateX(100%);
+}
+
 .modeSwitch button {
   position: relative;
   height: 24px;
-  padding: 0 10px;
+  padding: 0 11px;
   border: none;
   border-radius: 999px;
   background: transparent;
   color: rgba(22, 20, 18, 0.62);
   font-size: 11px;
   font-weight: 600;
-  gap: 4px;
+  gap: 5px;
   z-index: 1;
+  transition: color 180ms ease;
 }
 
 .modeSwitch button:hover {
@@ -484,27 +496,79 @@ svg.lucide {
   color: #fff;
 }
 
-.modePillBg {
-  position: absolute;
-  inset: 0;
-  border-radius: 999px;
-  background: #161412;
-  z-index: -1;
+/* Single overlapping grid stack — zero JS height measurement, instant frame-1 response */
+.ticketStack {
+  display: grid;
+  align-items: start;
 }
 
-.ticketFields {
+.ticketPane {
+  grid-area: 1 / 1;
   display: flex;
   flex-direction: column;
-  gap: 11px;
+  opacity: 0;
+  transform: translateY(4px);
+  pointer-events: none;
+  visibility: hidden;
+  transition:
+    opacity 160ms ease,
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 160ms;
+}
+
+.ticketPane.isActive {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+  visibility: visible;
+  transition:
+    opacity 180ms ease,
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0s;
+}
+
+.codeSlot {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  margin-top: 0;
+  transition:
+    grid-template-rows 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 160ms ease,
+    margin-top 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.codeSlot.isOpen {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  margin-top: 11px;
+}
+
+.codeSlotInner {
+  overflow: clip;
+  min-height: 0;
+  padding: 2px;
+  margin: -2px;
+}
+
+.ticketPane .ticketSecondaryRow {
+  margin-top: 11px;
 }
 
 .soloTicketNote {
-  min-height: 78px;
-  display: flex;
-  align-items: center;
+  min-height: 79px;
+  justify-content: center;
   font-size: 14px;
   line-height: 1.5;
   color: rgba(22, 20, 18, 0.72);
+}
+
+.ticketStub {
+  transition: background 200ms ease;
+}
+
+.ticketAction {
+  transition: background 200ms ease;
 }
 
 .ticket.isSolo .ticketStub {

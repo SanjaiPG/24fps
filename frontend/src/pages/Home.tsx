@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { ArrowRight, Link2, Users, User } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { api } from "../hooks/useRoom";
 
 export const GITHUB_PROFILE = "https://github.com/SanjaiPG";
@@ -61,19 +61,17 @@ export function Home({
     [error, warn] = useState(""),
     [joining, change] = useState(!!invite),
     [solo, setSolo] = useState(false);
-  const bodyInnerRef = useRef<HTMLDivElement>(null);
-  const [bodyHeight, setBodyHeight] = useState<number>();
+  const codeRef = useRef<HTMLInputElement>(null);
+  const showCode = joining && !solo;
 
   useEffect(() => {
-    const el = bodyInnerRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => {
-      setBodyHeight(el.offsetHeight);
-    });
-    ro.observe(el);
-    setBodyHeight(el.offsetHeight);
-    return () => ro.disconnect();
-  }, []);
+    if (!showCode) return;
+    const t = window.setTimeout(
+      () => codeRef.current?.focus({ preventScroll: true }),
+      230,
+    );
+    return () => clearTimeout(t);
+  }, [showCode]);
 
   useEffect(() => {
     const test = () =>
@@ -168,7 +166,12 @@ export function Home({
             <div className={"ticket " + (solo ? "isSolo" : "")}>
               <div className="ticketMain">
                 <div className="ticketMeta">
-                  <div className="modeSwitch" role="tablist" aria-label="Watch mode">
+                  <div
+                    className={"modeSwitch " + (solo ? "isSolo" : "")}
+                    role="tablist"
+                    aria-label="Watch mode"
+                  >
+                    <span className="modeThumb" aria-hidden="true" />
                     <button
                       type="button"
                       role="tab"
@@ -179,13 +182,6 @@ export function Home({
                         warn("");
                       }}
                     >
-                      {!solo && (
-                        <motion.span
-                          layoutId="ticketModePill"
-                          className="modePillBg"
-                          transition={{ type: "spring", stiffness: 460, damping: 34 }}
-                        />
-                      )}
                       <Users size={12} />
                       <span>Together</span>
                     </button>
@@ -200,13 +196,6 @@ export function Home({
                         warn("");
                       }}
                     >
-                      {solo && (
-                        <motion.span
-                          layoutId="ticketModePill"
-                          className="modePillBg"
-                          transition={{ type: "spring", stiffness: 460, damping: 34 }}
-                        />
-                      )}
                       <User size={12} />
                       <span>Solo</span>
                     </button>
@@ -214,89 +203,71 @@ export function Home({
                   <strong>{solo ? "One seat" : "Invite only"}</strong>
                 </div>
 
-                <div
-                  className="ticketBody"
-                  style={
-                    bodyHeight !== undefined ? { height: bodyHeight } : undefined
-                  }
-                >
-                  <div ref={bodyInnerRef}>
-                    <AnimatePresence mode="wait" initial={false}>
-                      {solo ? (
-                        <motion.div
-                          key="solo-body"
-                          className="soloTicketNote"
-                          initial={{ opacity: 0, y: 6 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, y: -6 }}
-                          transition={{ duration: 0.16 }}
-                        >
-                          No room or camera needed. Bring friends in whenever you
-                          like.
-                        </motion.div>
-                      ) : (
-                        <motion.div
-                          key="room-body"
-                          className="ticketFields"
-                          initial={{ opacity: 0, y: 6 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, y: -6 }}
-                          transition={{ duration: 0.16 }}
-                        >
-                          <input
-                            aria-label="Display name"
-                            placeholder="Your display name"
-                            value={name}
-                            onChange={(e) => rename(e.target.value)}
-                            maxLength={32}
-                          />
+                {/* Overlapping CSS Grid panes — instant frame-1 crossfade + zero-lag single height glide */}
+                <div className="ticketStack">
+                  <div
+                    className={"ticketPane " + (!solo ? "isActive" : "")}
+                    aria-hidden={solo}
+                  >
+                    <input
+                      aria-label="Display name"
+                      placeholder="Your display name"
+                      value={name}
+                      tabIndex={solo ? -1 : 0}
+                      onChange={(e) => rename(e.target.value)}
+                      maxLength={32}
+                    />
 
-                          <AnimatePresence initial={false}>
-                            {joining && (
-                              <motion.div
-                                style={{ overflow: "clip" }}
-                                initial={{ opacity: 0, height: 0 }}
-                                animate={{ opacity: 1, height: "auto" }}
-                                exit={{ opacity: 0, height: 0 }}
-                                transition={{ duration: 0.2 }}
-                              >
-                                <input
-                                  required
-                                  autoFocus
-                                  aria-label="Room code"
-                                  placeholder="Paste a room code or invite link"
-                                  value={code}
-                                  onChange={(e) => edit(e.target.value)}
-                                />
-                              </motion.div>
-                            )}
-                          </AnimatePresence>
+                    <div
+                      className={"codeSlot " + (showCode ? "isOpen" : "")}
+                      aria-hidden={!showCode}
+                    >
+                      <div className="codeSlotInner">
+                        <input
+                          ref={codeRef}
+                          required={showCode}
+                          tabIndex={showCode ? 0 : -1}
+                          aria-label="Room code"
+                          placeholder="Paste a room code or invite link"
+                          value={code}
+                          onChange={(e) => edit(e.target.value)}
+                        />
+                      </div>
+                    </div>
 
-                          <div className="ticketSecondaryRow">
-                            <button
-                              type="button"
-                              className="ticketToggle"
-                              onClick={() => {
-                                change(!joining);
-                                warn("");
-                              }}
-                            >
-                              {joining ? (
-                                "Back"
-                              ) : (
-                                <>
-                                  <Link2 size={13} />
-                                  Join Room
-                                </>
-                              )}
-                            </button>
-                            <span className="ticketSerial">
-                              {error ? "" : "No account needed"}
-                            </span>
-                          </div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
+                    <div className="ticketSecondaryRow">
+                      <button
+                        type="button"
+                        className="ticketToggle"
+                        tabIndex={solo ? -1 : 0}
+                        onClick={() => {
+                          change(!joining);
+                          warn("");
+                        }}
+                      >
+                        {joining ? (
+                          "Back"
+                        ) : (
+                          <>
+                            <Link2 size={13} />
+                            Join Room
+                          </>
+                        )}
+                      </button>
+                      <span className="ticketSerial">
+                        {error ? "" : "No account needed"}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div
+                    className={
+                      "ticketPane soloTicketNote " + (solo ? "isActive" : "")
+                    }
+                    aria-hidden={!solo}
+                  >
+                    No room or camera needed. Bring friends in whenever you
+                    like.
                   </div>
                 </div>
 
